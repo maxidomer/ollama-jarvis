@@ -26,6 +26,7 @@ class Agent:
         self.provider = ModelProvider(config)
         self.workspace = config["workspace"]
         self.approval_callback = approval_callback
+        self.question_callback = question_callback
         self.max_steps = max(1, min(int(config.get("max_steps", 8)), 16))
 
     @staticmethod
