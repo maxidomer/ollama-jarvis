@@ -21,7 +21,7 @@ SYSTEM_PROMPT = """Ты Jarvis — локальный компьютерный �
 
 
 class Agent:
-    def __init__(self, config: dict, approval_callback=None):
+    def __init__(self, config: dict, approval_callback=None, question_callback=None):
         self.config = config
         self.provider = ModelProvider(config)
         self.workspace = config["workspace"]
@@ -65,7 +65,7 @@ class Agent:
                     arguments = {}
                 if on_step:
                     on_step(f"Выполняю инструмент · {name}")
-                result = execute_tool(name, arguments, self.workspace, self.approval_callback)
+                result = execute_tool(name, arguments, self.workspace, self.approval_callback, self.question_callback)
                 self._check_cancel(cancel_event)
                 if self.provider.provider == "ollama":
                     messages.append({"role": "tool", "tool_name": name, "content": result})
