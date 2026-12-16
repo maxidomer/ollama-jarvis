@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
+import io
 import os
 import subprocess
 import threading
@@ -12,6 +13,11 @@ import urllib.request
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+
+# Load vendored voice libraries from the repository's libs directory.
+_LIBS_DIR = Path(__file__).resolve().parent.parent / "libs"
+if str(_LIBS_DIR) not in sys.path:
+    sys.path.insert(0, str(_LIBS_DIR))
 from urllib.parse import parse_qs, urlparse
 
 from .agent import Agent, TaskCancelled
@@ -191,6 +197,28 @@ def transcribe_audio(config, audio_b64, mime):
     raw = base64.b64decode(audio_b64, validate=True)
     if not raw or len(raw) > 20 * 1024 * 1024:
         raise ValueError("Аудиозапись пустая или превышает 20 МБ.")
+    key = str(config.get("speech_api_key", "")).strip()
+    if not key:
+        if "wav" not in str(mime).lower():
+            raise ValueError("Для локального распознавания нужен WAV. Включи cloud STT или используй актуальный интерфейс Jarvis.")
+        model_path = Path(os.environ.get(
+            "JARVIS_VOSK_MODEL",
+            Path(__file__).resolve().parent.parent / "models" / "vosk-model-small-ru-0.22"))
+        if not model_path.is_dir():
+            raise RuntimeError(
+                "Локальная модель Vosk не найдена. Установи Vosk и помести русскую модель "
+                "в models/vosk-model-small-ru-0.22 либо задай JARVIS_VOSK_MODEL.")
+        try:
+            import speech_recognition as sr
+            import vosk
+            recognizer = sr.Recognizer()
+            with sr.AudioFile(io.BytesIO(raw)) as source:
+                audio_data = recognizer.record(source)
+            model = vosk.Model(str(model_path))
+            result = recognizer.recognize_vosk(audio_data, model=model)
+            return str(json.loads(result).get("text", "")).strip()
+        except Exception as exc:
+            raise RuntimeError(f"Локальное распознавание Vosk не удалось: {exc}") from exc
     boundary = "----JarvisVoice" + uuid.uuid4().hex
     ext = "webm" if "webm" in mime else "ogg" if "ogg" in mime else "wav"
     fields = [
@@ -206,12 +234,41 @@ def transcribe_audio(config, audio_b64, mime):
     return str(result.get("text", "")).strip()
 
 
+_LOCAL_TTS_LOCK = threading.RLock()
+
+
+def _synthesize_local_speech(text):
+    """Render speech with the vendored pyttsx3 package and Windows SAPI5."""
+    import tempfile
+    import pyttsx3
+
+    with _LOCAL_TTS_LOCK:
+        output_path = None
+        try:
+            with tempfile.NamedTemporaryFile(prefix="jarvis-voice-", suffix=".wav", delete=False) as tmp:
+                output_path = tmp.name
+            engine = pyttsx3.init()
+            engine.save_to_file(text, output_path)
+            engine.runAndWait()
+            engine.stop()
+            audio = Path(output_path).read_bytes()
+            if not audio:
+                raise RuntimeError("Windows SAPI5 не создал аудиофайл.")
+            return base64.b64encode(audio).decode("ascii"), "audio/wav"
+        finally:
+            if output_path:
+                try:
+                    os.unlink(output_path)
+                except OSError:
+                    pass
+
+
 def synthesize_speech(config, text):
     if not text or len(text) > 5000:
         raise ValueError("Текст для озвучки пустой или слишком длинный (лимит 5000 символов).")
     key = str(config.get("google_tts_api_key", "")).strip()
     if not key:
-        raise ValueError("Добавь Google Cloud TTS API key в настройках голоса.")
+        return _synthesize_local_speech(text)
     voice = str(config.get("speech_voice", "ru-RU-Chirp3-HD-Charon"))
     parts = voice.split("-")
     language = "-".join(parts[:2]) if len(parts) >= 3 else "ru-RU"
@@ -226,12 +283,12 @@ def synthesize_speech(config, text):
     try:
         with urllib.request.urlopen(request, timeout=min(int(config.get("request_timeout", 120)), 90)) as response:
             result = json.loads(response.read().decode("utf-8"))
-    except urllib.error.HTTPError as exc:
-        detail = exc.read().decode("utf-8", errors="replace")[:1000]
-        raise RuntimeError(f"Google Cloud TTS HTTP {exc.code}: {detail}") from exc
-    except (urllib.error.URLError, TimeoutError) as exc:
-        raise RuntimeError(f"Google Cloud TTS недоступен: {exc}") from exc
-    return str(result.get("audioContent", "")), "audio/mpeg"
+        return str(result.get("audioContent", "")), "audio/mpeg"
+    except (urllib.error.HTTPError, urllib.error.URLError, TimeoutError, ValueError) as exc:
+        try:
+            return _synthesize_local_speech(text)
+        except Exception as local_exc:
+            raise RuntimeError(f"Google TTS недоступен ({exc}); локальная озвучка тоже не сработала: {local_exc}") from exc
 
 
 class Handler(BaseHTTPRequestHandler):

@@ -13,7 +13,7 @@ A local-first Windows AI agent with a custom HTML interface hosted inside a nati
 - Workspace-scoped file listing, reading, writing, searching, deletion, and directory creation.
 - PowerShell execution in the selected workspace with per-command approval.
 - Voice input: record from the microphone and transcribe through OpenAI Speech-to-Text (gpt-transcribe).
-- Voice output: Google Cloud Text-to-Speech with Russian Chirp 3 HD voices (default ru-RU-Chirp3-HD-Charon); browser speech synthesis is the fallback.
+- Voice output: Google Cloud Text-to-Speech with Russian Chirp 3 HD voices when configured; vendored pyttsx3 + Windows SAPI5 provides local offline voice output without a cloud key.
 - Model URL, API key, model, workspace, step limit, timeout, and voice settings.
 - Configuration stored locally under %APPDATA%\\MalahittJarvis.
 
@@ -21,8 +21,8 @@ A local-first Windows AI agent with a custom HTML interface hosted inside a nati
 
 - Windows 10/11, Python 3.13, Microsoft Edge WebView2 Runtime.
 - Ollama or an OpenAI-compatible chat API.
-- Cloud voice input: an OpenAI API key with Speech-to-Text access.
-- High-quality cloud voice output: a Google Cloud project with Text-to-Speech API enabled and a valid API key. Billing and quotas may apply.
+- Cloud voice input: an OpenAI API key with Speech-to-Text access. The SpeechRecognition source and Vosk adapter are vendored; local offline recognition additionally requires the Vosk runtime and a downloaded language model.
+- Optional cloud voice output: a Google Cloud project with Text-to-Speech API enabled and a valid API key. Billing and quotas may apply. Without it, Jarvis uses local Windows voices through SAPI5.
 
 ## Install and run
 
@@ -32,7 +32,7 @@ A local-first Windows AI agent with a custom HTML interface hosted inside a nati
     ollama pull qwen3:8b
     py -3.13 main.py
 
-In Settings, configure the chat provider and model. Voice keys are separate: OpenAI Speech API key for transcription; Google Cloud TTS API key for voice output. Without cloud voice keys, microphone transcription is unavailable and voice output falls back to the Windows/browser speech engine.
+In Settings, configure the chat provider and model. Voice keys are separate: OpenAI Speech API key for transcription; Google Cloud TTS API key for voice output. Without a cloud STT key, microphone transcription still requires a local recognition path and a supported audio format; the vendored SpeechRecognition adapters and Vosk runtime are provided for this purpose. Voice output works locally through Windows SAPI5 when no Google TTS key is configured.
 
 ## Interface
 
@@ -57,6 +57,7 @@ Voice recordings are sent to the configured transcription provider. Generated sp
 - jarvis/tools.py — workspace tools and safety checks.
 - jarvis/agent.py — tool-calling loop and cooperative cancellation.
 - jarvis/web_server.py — local HTTP API, speech endpoints, tray and WebView lifecycle.
+- libs/ — vendored SpeechRecognition and pyttsx3 source, license texts, and third-party notices.
 - web/index.html — complete frontend UI.
 - tests/ — offline tests.
 
