@@ -34,6 +34,15 @@ class ToolSandboxTests(unittest.TestCase):
         self.assertIn("отменено", result.lower())
         self.assertTrue((self.root / "a.txt").exists())
 
+    def test_ask_user_returns_user_answer(self):
+        result = execute_tool(
+            "ask_user",
+            {"question": "Which option?", "options": ["A", "B"]},
+            self.root,
+            ask=lambda question, options: f"{question} -> {options[1]}",
+        )
+        self.assertEqual(result, "Which option? -> B")
+
     def test_dangerous_powershell_pattern_is_blocked(self):
         result = execute_tool("run_powershell", {"command": "Format-Volume -DriveLetter C"}, self.root, lambda *_: True)
         self.assertIn("заблокирована", result.lower())
