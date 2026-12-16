@@ -1,1 +1,1 @@
-PySide6>=6.8,<7
+# Browser UI and backend use only the Python standard library.\n
