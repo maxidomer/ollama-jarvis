@@ -1,68 +1,66 @@
 # Malahitt Jarvis
 
-A local-first Windows desktop AI agent with a modern PySide6 glass-style interface. The model plans; Jarvis exposes bounded tools for workspace files and PowerShell, with explicit approval for destructive actions and terminal commands.
+A local-first Windows AI agent with a custom HTML interface hosted inside a native WebView window. The interface has a live 3D status orb, a Claude-Code-style approval/question flow, workspace file browsing, voice input/output, and a system-tray lifecycle.
 
 ## Features
 
-- Modern dark glass desktop UI built with PySide6.
-- Ollama native API and OpenAI-compatible APIs (including OpenRouter and local compatible servers).
-- Provider URL, API key, model selection, and model discovery in Settings.
-- Tool-calling agent loop with a configurable step limit.
-- Workspace-scoped file listing, reading, writing, searching, and directory creation.
-- Built-in workspace file browser and quick open in Windows Explorer.
-- PowerShell execution in the selected workspace, with per-command approval.
-- Destructive file operations and terminal commands require approval; file paths cannot escape the workspace.
-- Settings stored in the user's AppData directory, not in the repository.
-- Python 3.13 compatible.
+- Custom HTML/CSS/JavaScript interface in a native app window (no browser address bar or browser context menu).
+- 3D animated orb with live idle, working, approval, stopped, and error states.
+- Interactive clarification cards: the agent can ask the user a question and wait for an answer.
+- Stop button for the active agent task. Cancellation is cooperative: it stops between model/tool steps; an already-running network request or shell process may finish before the stop takes effect.
+- Minimize to the Windows system tray when the window is closed; tray menu can reopen or exit Jarvis.
+- Ollama native API and OpenAI-compatible chat endpoints.
+- Workspace-scoped file listing, reading, writing, searching, deletion, and directory creation.
+- PowerShell execution in the selected workspace with per-command approval.
+- Voice input: record from the microphone and transcribe through OpenAI Speech-to-Text (gpt-transcribe).
+- Voice output: Google Cloud Text-to-Speech with Russian Chirp 3 HD voices (default ru-RU-Chirp3-HD-Charon); browser speech synthesis is the fallback.
+- Model URL, API key, model, workspace, step limit, timeout, and voice settings.
+- Configuration stored locally under %APPDATA%\\MalahittJarvis.
 
 ## Requirements
 
-- Windows 10/11
-- Python 3.13
-- Ollama for local models, or an API endpoint compatible with OpenAI Chat Completions.
+- Windows 10/11, Python 3.13, Microsoft Edge WebView2 Runtime.
+- Ollama or an OpenAI-compatible chat API.
+- Cloud voice input: an OpenAI API key with Speech-to-Text access.
+- High-quality cloud voice output: a Google Cloud project with Text-to-Speech API enabled and a valid API key. Billing and quotas may apply.
 
 ## Install and run
 
-```powershell
-git clone https://github.com/maxidomer/ollama-jarvis.git
-cd ollama-jarvis
-py -3.13 -m pip install -r requirements.txt
-ollama pull qwen3:8b
-py -3.13 main.py
-```
+    git clone https://github.com/maxidomer/ollama-jarvis.git
+    cd ollama-jarvis
+    py -3.13 -m pip install -r requirements.txt
+    ollama pull qwen3:8b
+    py -3.13 main.py
 
-In Settings, choose:
-- Provider: `ollama`
-- Base URL: `http://localhost:11434`
-- Click **Get models** and choose a model.
-
-For an OpenAI-compatible service, select `openai`, enter its base URL (usually ending in `/v1`), API key if required, and model name.
+In Settings, configure the chat provider and model. Voice keys are separate: OpenAI Speech API key for transcription; Google Cloud TTS API key for voice output. Without cloud voice keys, microphone transcription is unavailable and voice output falls back to the Windows/browser speech engine.
 
 ## Interface
 
-- **Assistant** — chat, current model selector, agent activity and task approvals.
-- **Files** — browse the configured workspace.
-- **Capabilities** — overview of available tools and safety limits.
-- **Settings** — provider, endpoint, API key, model, workspace, step limit and timeout.
+- Assistant: chat, 3D status orb, task activity, stop control, voice input, and interactive agent questions/approvals.
+- Files: browse the configured workspace.
+- Settings: chat provider, endpoint, API key, model, workspace, voice endpoints, and voice selection.
+- System tray: closing the window hides Jarvis; use the tray icon's Exit command to stop the server and exit.
 
 ## Safety model
 
-Jarvis does not execute arbitrary Python from model output. The model can only request registered tools. File operations are confined to the selected workspace. PowerShell commands are shown for approval before execution, run with the workspace as their working directory, and have a timeout. Some destructive command patterns are blocked. Review commands before approving them.
+Jarvis does not execute arbitrary Python from model output. File operations are confined to the selected workspace. Overwriting/deleting files and running PowerShell commands require approval. Some destructive command patterns are blocked. Review commands before approving them.
 
 PowerShell is not a full operating-system sandbox. Do not approve commands you do not understand, and do not point the workspace at Windows or other system directories.
 
+Voice recordings are sent to the configured transcription provider. Generated speech is sent to Google Cloud TTS when configured. Avoid sending confidential recordings or text to cloud services.
+
 ## Project layout
 
-- `main.py` — desktop entry point.
-- `jarvis/config.py` — settings and persistent configuration.
-- `jarvis/providers.py` — Ollama and OpenAI-compatible API clients.
-- `jarvis/tools.py` — tool registry, workspace sandbox, and PowerShell guard.
-- `jarvis/agent.py` — bounded plan/act/observe loop.
-- `jarvis/qt_ui.py` — PySide6 glass-style desktop interface.
-- `tests/` — offline tests (no model/API required).
+- main.py — application entry point.
+- jarvis/config.py — local configuration.
+- jarvis/providers.py — Ollama and OpenAI-compatible chat clients.
+- jarvis/tools.py — workspace tools and safety checks.
+- jarvis/agent.py — tool-calling loop and cooperative cancellation.
+- jarvis/web_server.py — local HTTP API, speech endpoints, tray and WebView lifecycle.
+- web/index.html — complete frontend UI.
+- tests/ — offline tests.
 
 ## Tests
 
-```powershell
-py -3.13 -m unittest discover -s tests -v
-```
+    py -3.13 -m compileall -q main.py jarvis tests
+    py -3.13 -m unittest discover -s tests -v
