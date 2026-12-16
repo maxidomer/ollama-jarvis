@@ -1,9 +1,9 @@
+from __future__ import annotations
+
 import sys
 
-from PySide6.QtWidgets import QApplication, QMessageBox
-
 from jarvis.config import ensure_workspace, load_config
-from jarvis.qt_ui import run_app
+from jarvis.web_server import run_app
 
 
 def main():
@@ -11,8 +11,7 @@ def main():
     try:
         ensure_workspace(config)
     except OSError as exc:
-        app = QApplication.instance() or QApplication(sys.argv)
-        QMessageBox.critical(None, "Malahitt Jarvis", f"Не удалось открыть рабочую папку:\\n{exc}")
+        print(f"Не удалось открыть рабочую папку: {exc}", file=sys.stderr)
         return 1
     return run_app(config)
 
