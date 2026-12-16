@@ -15,6 +15,12 @@ DEFAULTS = {
     "workspace": str(Path.home() / "Documents" / "JarvisWorkspace"),
     "max_steps": 8,
     "request_timeout": 120,
+    "speech_api_key": "",
+    "speech_base_url": "https://api.openai.com/v1",
+    "speech_stt_model": "gpt-transcribe",
+    "speech_tts_model": "gpt-4o-mini-tts",
+    "speech_voice": "marin",
+    "speech_autoplay": True,
 }
 
 
