@@ -49,7 +49,8 @@ class JarvisState:
                 "events": [x for x in self.events if x["id"] > since],
                 "pending": None if not self.pending else {
                     "id": self.pending["id"], "title": self.pending["title"],
-                    "details": self.pending["details"], "kind": self.pending["kind"]},
+                    "details": self.pending["details"], "kind": self.pending["kind"],
+                    "options": self.pending.get("options", [])},
                 "config": {k: self.config.get(k) for k in
                     ("provider", "base_url", "model", "workspace", "max_steps", "request_timeout",
                      "speech_base_url", "speech_stt_model", "speech_voice")},
@@ -72,6 +73,30 @@ class JarvisState:
                 self.pending = None
         return bool(answered and result["ok"])
 
+    def ask_user(self, question, options):
+        event, result = threading.Event(), {"answer": ""}
+        request_id = uuid.uuid4().hex
+        with self.lock:
+            self.pending = {"id": request_id, "title": question, "details": "",
+                            "kind": "question", "options": options, "event": event, "result": result}
+        self.add_event("question", question, {"question_id": request_id, "options": options})
+        self.add_event("status", "Жду ваш ответ")
+        answered = event.wait(300)
+        with self.lock:
+            if self.pending and self.pending["id"] == request_id:
+                self.pending = None
+        return result["answer"] if answered and result["answer"] else "Пользователь не ответил на уточняющий вопрос."
+
+    def answer_question(self, request_id, answer):
+        with self.lock:
+            pending = self.pending
+            if not pending or pending["id"] != request_id or pending["kind"] != "question":
+                return False
+            pending["result"]["answer"] = str(answer).strip()[:2000]
+            pending["event"].set()
+        self.add_event("status", "Ответ получен")
+        return True
+
     def start_task(self, prompt):
         with self.lock:
             if self.busy:
@@ -84,7 +109,7 @@ class JarvisState:
 
         def run():
             try:
-                answer, history = Agent(self.config, self.approval).run(
+                answer, history = Agent(self.config, self.approval, self.ask_user).run(
                     prompt, self.history, on_step=lambda s: self.add_event("status", str(s)),
                     cancel_event=cancel_event)
                 with self.lock:
@@ -273,6 +298,9 @@ class Handler(BaseHTTPRequestHandler):
                 self.send_json({"ok": True}, 202)
             elif path == "/api/stop":
                 self.send_json({"ok": self.state.stop_task()})
+            elif path == "/api/answer":
+                ok = self.state.answer_question(str(body.get("id", "")), str(body.get("answer", "")))
+                self.send_json({"ok": ok}, 200 if ok else 404)
             elif path == "/api/approve":
                 ok = self.state.answer_approval(str(body.get("id", "")), body.get("approved") is True)
                 self.send_json({"ok": ok}, 200 if ok else 404)
@@ -330,9 +358,17 @@ def run_app(config):
     import pystray
     from PIL import Image, ImageDraw
 
+    class Bridge:
+        window = None
+        def hide(self):
+            if self.window:
+                self.window.hide()
+
+    bridge = Bridge()
     window = webview.create_window(
         "Malahitt Jarvis", url, width=1380, height=900, min_size=(980, 680),
-        background_color="#090b12", text_select=True, confirm_close=False)
+        background_color="#090b12", text_select=True, confirm_close=False, js_api=bridge)
+    bridge.window = window
     lifecycle = {"allow_close": False, "exiting": False}
 
     def on_closing():
