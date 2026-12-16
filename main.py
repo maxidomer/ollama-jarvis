@@ -1,8 +1,9 @@
-import tkinter as tk
-from tkinter import messagebox
+import sys
+
+from PySide6.QtWidgets import QApplication, QMessageBox
 
 from jarvis.config import ensure_workspace, load_config
-from jarvis.ui import JarvisApp
+from jarvis.qt_ui import run_app
 
 
 def main():
@@ -10,14 +11,11 @@ def main():
     try:
         ensure_workspace(config)
     except OSError as exc:
-        root = tk.Tk()
-        root.withdraw()
-        messagebox.showerror("Jarvis", f"Не удалось открыть рабочую папку:\n{exc}")
-        return
-    root = tk.Tk()
-    JarvisApp(root, config)
-    root.mainloop()
+        app = QApplication.instance() or QApplication(sys.argv)
+        QMessageBox.critical(None, "Malahitt Jarvis", f"Не удалось открыть рабочую папку:\\n{exc}")
+        return 1
+    return run_app(config)
 
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
