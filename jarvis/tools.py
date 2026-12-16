@@ -23,7 +23,7 @@ TOOLS = [
 _BLOCKED = [
     r"\b(format|diskpart|bcdedit|cipher\s+/w)\b",
     r"\b(shutdown|restart-computer|stop-computer)\b",
-    r"\b(remove-item|del|erase|rd|rmdir)\b[^\n]*(?:-recurse|/s|\*:\*|\$env:windir|system32)",
+    r"\b(remove-item|del|erase|rd|rmdir)\b",
     r"\b(clear-disk|initialize-disk|remove-partition|remove-volume)\b",
     r"\b(invoke-expression|iex)\b",
     r"\b(reg\s+delete|sc\s+delete)\b",
