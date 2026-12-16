@@ -1,1 +1,4 @@
-# Browser UI and backend use only the Python standard library.\n
+# HTML desktop shell, system tray, and voice capture
+pywebview>=5.4,<7
+pystray>=0.19.5,<1
+Pillow>=10.4,<13
