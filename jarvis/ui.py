@@ -115,7 +115,8 @@ class JarvisApp:
                 self.history = new_history
                 self.root.after(0, lambda: self._append("Jarvis", answer))
             except Exception as exc:
-                self.root.after(0, lambda: self._append("Ошибка", str(exc), "meta"))
+                error_text = str(exc)
+                self.root.after(0, lambda message=error_text: self._append("Ошибка", message, "meta"))
             finally:
                 def finish():
                     self.busy = False
