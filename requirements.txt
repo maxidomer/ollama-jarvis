@@ -1,0 +1,2 @@
+# Core application uses only the Python standard library.
+# Optional voice, browser, and keyring integrations can be added separately.
