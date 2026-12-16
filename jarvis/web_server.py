@@ -54,7 +54,8 @@ class JarvisState:
                     ("provider", "base_url", "model", "workspace", "max_steps", "request_timeout",
                      "speech_base_url", "speech_stt_model", "speech_voice")},
                 "has_api_key": bool(self.config.get("api_key")),
-                "has_speech_api_key": bool(self.config.get("speech_api_key")),\n                "has_google_tts_key": bool(self.config.get("google_tts_api_key")),
+                "has_speech_api_key": bool(self.config.get("speech_api_key")),
+                "has_google_tts_key": bool(self.config.get("google_tts_api_key")),
             }
 
     def approval(self, title, details):
@@ -287,7 +288,7 @@ class Handler(BaseHTTPRequestHandler):
                 for key in ("provider", "base_url", "api_key", "model", "workspace",
                             "max_steps", "request_timeout", "speech_api_key", "speech_base_url",
                             "speech_stt_model", "speech_voice", "speech_autoplay", "google_tts_api_key"):
-                    if key in body:
+                    if key in body and (not key.endswith("_api_key") or str(body[key]).strip()):
                         current[key] = body[key]
                 if current["provider"] not in ("ollama", "openai"):
                     raise ValueError("Неизвестный провайдер.")
