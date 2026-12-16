@@ -12,7 +12,7 @@ def main():
     except OSError as exc:
         root = tk.Tk()
         root.withdraw()
-        messagebox.showerror("Jarvis", f"Не удалось открыть рабочую папку:\\n{exc}")
+        messagebox.showerror("Jarvis", f"Не удалось открыть рабочую папку:\n{exc}")
         return
     root = tk.Tk()
     JarvisApp(root, config)
