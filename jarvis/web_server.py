@@ -316,7 +316,7 @@ class Handler(BaseHTTPRequestHandler):
                 for key in ("provider", "base_url", "api_key", "model", "workspace",
                             "max_steps", "request_timeout", "speech_api_key", "speech_base_url",
                             "speech_stt_model", "speech_voice", "speech_autoplay", "google_tts_api_key"):
-                    if key in body and (not key.endswith("_api_key") or str(body[key]).strip()):
+                    if key in body and (key not in ("api_key", "speech_api_key", "google_tts_api_key") or str(body[key]).strip()):
                         current[key] = body[key]
                 if current["provider"] not in ("ollama", "openai"):
                     raise ValueError("Неизвестный провайдер.")
