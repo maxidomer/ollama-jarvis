@@ -1,18 +1,20 @@
 from __future__ import annotations
 
+import base64
 import json
 import os
 import subprocess
 import threading
 import time
 import uuid
-import webbrowser
+import urllib.error
+import urllib.request
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-from .agent import Agent
+from .agent import Agent, TaskCancelled
 from .config import ensure_workspace, save_config
 from .providers import ModelProvider
 
@@ -22,12 +24,13 @@ class JarvisState:
         self.config = config
         self.lock = threading.RLock()
         self.history = []
-        self.events = deque(maxlen=240)
+        self.events = deque(maxlen=400)
         self.sequence = 0
         self.busy = False
         self.status = "Готов"
         self.pending = None
-        self.add_event("system", "Jarvis готов. Напиши задачу или используй голосовой ввод.")
+        self.cancel_event = None
+        self.add_event("system", "Jarvis готов. Можно писать или говорить.")
 
     def add_event(self, kind, text, extra=None):
         with self.lock:
@@ -48,8 +51,10 @@ class JarvisState:
                     "id": self.pending["id"], "title": self.pending["title"],
                     "details": self.pending["details"], "kind": self.pending["kind"]},
                 "config": {k: self.config.get(k) for k in
-                    ("provider", "base_url", "model", "workspace", "max_steps", "request_timeout")},
-                "has_api_key": bool(self.config.get("api_key"))
+                    ("provider", "base_url", "model", "workspace", "max_steps", "request_timeout",
+                     "speech_base_url", "speech_stt_model", "speech_tts_model", "speech_voice")},
+                "has_api_key": bool(self.config.get("api_key")),
+                "has_speech_api_key": bool(self.config.get("speech_api_key")),
             }
 
     def approval(self, title, details):
@@ -59,7 +64,7 @@ class JarvisState:
             self.pending = {"id": request_id, "title": title, "details": details,
                             "kind": "permission", "event": event, "result": result}
         self.add_event("approval", title, {"approval_id": request_id, "details": details})
-        self.add_event("status", "Ожидает разрешения")
+        self.add_event("status", "Ожидает вашего решения")
         answered = event.wait(300)
         with self.lock:
             if self.pending and self.pending["id"] == request_id:
@@ -71,25 +76,46 @@ class JarvisState:
             if self.busy:
                 raise RuntimeError("Jarvis уже выполняет задачу.")
             self.busy = True
+            self.cancel_event = threading.Event()
+            cancel_event = self.cancel_event
         self.add_event("user", prompt)
-        self.add_event("status", "Анализирую задачу…")
+        self.add_event("status", "Разбираю задачу")
 
         def run():
             try:
                 answer, history = Agent(self.config, self.approval).run(
-                    prompt, self.history, on_step=lambda s: self.add_event("status", str(s)))
+                    prompt, self.history, on_step=lambda s: self.add_event("status", str(s)),
+                    cancel_event=cancel_event)
                 with self.lock:
                     self.history = history
                 self.add_event("assistant", answer)
                 self.add_event("status", "Готов")
+            except TaskCancelled:
+                self.add_event("system", "Задача остановлена.")
+                self.add_event("status", "Остановлено")
             except Exception as exc:
                 self.add_event("error", f"{type(exc).__name__}: {exc}")
                 self.add_event("status", "Ошибка")
             finally:
                 with self.lock:
                     self.busy = False
+                    self.cancel_event = None
+                    if self.pending:
+                        self.pending["result"]["ok"] = False
+                        self.pending["event"].set()
 
         threading.Thread(target=run, name="JarvisAgent", daemon=True).start()
+
+    def stop_task(self):
+        with self.lock:
+            if not self.busy or self.cancel_event is None:
+                return False
+            self.cancel_event.set()
+            if self.pending:
+                self.pending["result"]["ok"] = False
+                self.pending["event"].set()
+        self.add_event("status", "Останавливаю задачу…")
+        return True
 
     def answer_approval(self, request_id, approved):
         with self.lock:
@@ -117,6 +143,56 @@ class JarvisState:
         return {"root": str(root), "path": relative, "items": rows}
 
 
+def _speech_request(config, endpoint, payload, content_type="application/json"):
+    base = str(config.get("speech_base_url", "https://api.openai.com/v1")).rstrip("/")
+    key = str(config.get("speech_api_key", "")).strip()
+    if not key:
+        raise ValueError("Добавь отдельный Speech API key в настройках голоса.")
+    request = urllib.request.Request(
+        base + endpoint, data=payload,
+        headers={"Authorization": f"Bearer {key}", "Content-Type": content_type})
+    try:
+        with urllib.request.urlopen(request, timeout=min(int(config.get("request_timeout", 120)), 90)) as response:
+            return response.read(), response.headers.get("Content-Type", "")
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:1000]
+        raise RuntimeError(f"Speech API HTTP {exc.code}: {detail}") from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise RuntimeError(f"Speech API недоступен: {exc}") from exc
+
+
+def transcribe_audio(config, audio_b64, mime):
+    raw = base64.b64decode(audio_b64, validate=True)
+    if not raw or len(raw) > 20 * 1024 * 1024:
+        raise ValueError("Аудиозапись пустая или превышает 20 МБ.")
+    boundary = "----JarvisVoice" + uuid.uuid4().hex
+    ext = "webm" if "webm" in mime else "ogg" if "ogg" in mime else "wav"
+    fields = [
+        (f"--{boundary}\r\nContent-Disposition: form-data; name=\"model\"\r\n\r\n{config.get('speech_stt_model', 'gpt-transcribe')}\r\n").encode(),
+        (f"--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"voice.{ext}\"\r\nContent-Type: {mime}\r\n\r\n").encode()
+        + raw + b"\r\n",
+        f"--{boundary}--\r\n".encode(),
+    ]
+    data = b"".join(fields)
+    response, _ = _speech_request(config, "/audio/transcriptions", data,
+                                  f"multipart/form-data; boundary={boundary}")
+    result = json.loads(response.decode("utf-8"))
+    return str(result.get("text", "")).strip()
+
+
+def synthesize_speech(config, text):
+    if not text or len(text) > 5000:
+        raise ValueError("Текст для озвучки пустой или слишком длинный (лимит 5000 символов).")
+    payload = json.dumps({
+        "model": config.get("speech_tts_model", "gpt-4o-mini-tts"),
+        "voice": config.get("speech_voice", "marin"),
+        "input": text,
+        "response_format": "mp3",
+    }, ensure_ascii=False).encode("utf-8")
+    audio, content_type = _speech_request(config, "/audio/speech", payload)
+    return base64.b64encode(audio).decode("ascii"), content_type or "audio/mpeg"
+
+
 class Handler(BaseHTTPRequestHandler):
     state = None
 
@@ -133,7 +209,7 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def read_json(self):
-        size = min(int(self.headers.get("Content-Length", "0")), 1_000_000)
+        size = min(int(self.headers.get("Content-Length", "0")), 25_000_000)
         value = json.loads((self.rfile.read(size) if size else b"{}").decode("utf-8"))
         if not isinstance(value, dict):
             raise ValueError("Ожидался JSON-объект.")
@@ -179,19 +255,31 @@ class Handler(BaseHTTPRequestHandler):
                     raise ValueError("Сообщение пустое или слишком длинное.")
                 self.state.start_task(prompt)
                 self.send_json({"ok": True}, 202)
+            elif path == "/api/stop":
+                self.send_json({"ok": self.state.stop_task()})
             elif path == "/api/approve":
                 ok = self.state.answer_approval(str(body.get("id", "")), body.get("approved") is True)
                 self.send_json({"ok": ok}, 200 if ok else 404)
+            elif path == "/api/transcribe":
+                transcript = transcribe_audio(self.state.config, str(body.get("audio", "")),
+                                              str(body.get("mime", "audio/webm")))
+                self.send_json({"text": transcript})
+            elif path == "/api/speak":
+                audio, mime = synthesize_speech(self.state.config, str(body.get("text", "")))
+                self.send_json({"audio": audio, "mime": mime})
             elif path == "/api/settings":
                 current = self.state.config.copy()
                 for key in ("provider", "base_url", "api_key", "model", "workspace",
-                            "max_steps", "request_timeout"):
+                            "max_steps", "request_timeout", "speech_api_key", "speech_base_url",
+                            "speech_stt_model", "speech_tts_model", "speech_voice", "speech_autoplay"):
                     if key in body:
                         current[key] = body[key]
                 if current["provider"] not in ("ollama", "openai"):
                     raise ValueError("Неизвестный провайдер.")
                 if not str(current["base_url"]).startswith(("http://", "https://")):
                     raise ValueError("URL должен начинаться с http:// или https://")
+                if not str(current["speech_base_url"]).startswith(("http://", "https://")):
+                    raise ValueError("Speech URL должен начинаться с http:// или https://")
                 current["max_steps"] = max(1, min(int(current["max_steps"]), 16))
                 current["request_timeout"] = max(10, min(int(current["request_timeout"]), 600))
                 current["workspace"] = str(ensure_workspace(current))
@@ -218,28 +306,67 @@ def run_app(config):
     Handler.state = state
     server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
     server.daemon_threads = True
+    threading.Thread(target=server.serve_forever, kwargs={"poll_interval": 0.25}, daemon=True).start()
     host, port = server.server_address
     url = f"http://{host}:{port}/"
-    print(f"Malahitt Jarvis: {url}")
-    print("Окно браузера можно закрыть; для остановки сервера нажми Ctrl+C в терминале.")
-    candidates = [
-        Path(os.environ.get("PROGRAMFILES", "C:/Program Files")) / "Microsoft/Edge/Application/msedge.exe",
-        Path(os.environ.get("PROGRAMFILES(X86)", "C:/Program Files (x86)")) / "Microsoft/Edge/Application/msedge.exe",
-        Path(os.environ.get("LOCALAPPDATA", "")) / "Microsoft/Edge/Application/msedge.exe",
-    ]
-    edge = next((p for p in candidates if p.is_file()), None)
-    if edge:
+
+    import webview
+    import pystray
+    from PIL import Image, ImageDraw
+
+    window = webview.create_window(
+        "Malahitt Jarvis", url, width=1380, height=900, min_size=(980, 680),
+        background_color="#090b12", text_select=True, confirm_close=False)
+    lifecycle = {"allow_close": False, "exiting": False}
+
+    def on_closing():
+        if lifecycle["allow_close"]:
+            return True
+        window.hide()
+        return False
+
+    window.events.closing += on_closing
+
+    def tray_image():
+        img = Image.new("RGBA", (64, 64), (0, 0, 0, 0))
+        draw = ImageDraw.Draw(img)
+        draw.ellipse((4, 4, 60, 60), fill=(24, 20, 43, 255), outline=(169, 143, 255, 255), width=3)
+        draw.ellipse((17, 17, 47, 47), fill=(126, 91, 255, 255))
+        draw.ellipse((25, 23, 35, 33), fill=(232, 224, 255, 255))
+        return img
+
+    def show_app(icon, item):
+        window.show()
+        window.restore()
+
+    def hide_app(icon, item):
+        window.hide()
+
+    def exit_app(icon, item):
+        if lifecycle["exiting"]:
+            return
+        lifecycle["exiting"] = True
+        lifecycle["allow_close"] = True
+        state.stop_task()
         try:
-            subprocess.Popen([str(edge), f"--app={url}"], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        except OSError:
-            webbrowser.open(url)
-    else:
-        webbrowser.open(url)
-    try:
-        server.serve_forever(poll_interval=0.25)
-    except KeyboardInterrupt:
-        pass
-    finally:
+            window.destroy()
+        finally:
+            icon.stop()
+            server.shutdown()
+            server.server_close()
+
+    icon = pystray.Icon(
+        "MalahittJarvis", tray_image(), "Malahitt Jarvis",
+        menu=pystray.Menu(
+            pystray.MenuItem("Открыть Jarvis", show_app, default=True),
+            pystray.MenuItem("Скрыть", hide_app),
+            pystray.Menu.SEPARATOR,
+            pystray.MenuItem("Выход", exit_app),
+        ))
+    icon.run_detached()
+    webview.start(debug=False)
+    if not lifecycle["exiting"]:
+        icon.stop()
         server.shutdown()
         server.server_close()
     return 0
