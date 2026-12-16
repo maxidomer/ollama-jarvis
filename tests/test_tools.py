@@ -15,7 +15,7 @@ class ToolSandboxTests(unittest.TestCase):
 
     def test_write_and_read(self):
         result = execute_tool("write_file", {"path": "notes/test.txt", "content": "hello"}, self.root)
-        self.assertIn("saved", result.lower())
+        self.assertIn("сохран", result.lower())
         self.assertEqual(execute_tool("read_file", {"path": "notes/test.txt"}, self.root), "hello")
 
     def test_path_traversal_is_rejected(self):
