@@ -18,8 +18,8 @@ DEFAULTS = {
     "speech_api_key": "",
     "speech_base_url": "https://api.openai.com/v1",
     "speech_stt_model": "gpt-transcribe",
-    "speech_tts_model": "gpt-4o-mini-tts",
-    "speech_voice": "marin",
+    "google_tts_api_key": "",
+    "speech_voice": "ru-RU-Chirp3-HD-Charon",
     "speech_autoplay": True,
 }
 
