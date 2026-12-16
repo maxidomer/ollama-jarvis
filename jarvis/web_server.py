@@ -52,9 +52,9 @@ class JarvisState:
                     "details": self.pending["details"], "kind": self.pending["kind"]},
                 "config": {k: self.config.get(k) for k in
                     ("provider", "base_url", "model", "workspace", "max_steps", "request_timeout",
-                     "speech_base_url", "speech_stt_model", "speech_tts_model", "speech_voice")},
+                     "speech_base_url", "speech_stt_model", "speech_voice")},
                 "has_api_key": bool(self.config.get("api_key")),
-                "has_speech_api_key": bool(self.config.get("speech_api_key")),
+                "has_speech_api_key": bool(self.config.get("speech_api_key")),\n                "has_google_tts_key": bool(self.config.get("google_tts_api_key")),
             }
 
     def approval(self, title, details):
@@ -271,7 +271,7 @@ class Handler(BaseHTTPRequestHandler):
                 current = self.state.config.copy()
                 for key in ("provider", "base_url", "api_key", "model", "workspace",
                             "max_steps", "request_timeout", "speech_api_key", "speech_base_url",
-                            "speech_stt_model", "speech_tts_model", "speech_voice", "speech_autoplay"):
+                            "speech_stt_model", "speech_voice", "speech_autoplay", "google_tts_api_key"):
                     if key in body:
                         current[key] = body[key]
                 if current["provider"] not in ("ollama", "openai"):
