@@ -191,6 +191,6 @@ async function startRecording(){if(!navigator.mediaDevices?.getUserMedia||!windo
 $('#micBtn').onclick=()=>{if(recording)recorder.stop();else startRecording()};
 $('#hideBtn').onclick=()=>{if(window.pywebview?.api?.hide)window.pywebview.api.hide();else toast('Системный трей доступен в настольном окне Jarvis')};
 document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('dragstart',e=>e.preventDefault());
-(async()=>{await poll();fillSettings();setInterval(poll,650)})();
+(async()=>{await poll();fillSettings();drawOrb();setInterval(poll,650)})();
 </script>
 </body></html>
