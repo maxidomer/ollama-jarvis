@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import base64
 import json
+import io
 import os
 import subprocess
 import threading
@@ -196,6 +197,28 @@ def transcribe_audio(config, audio_b64, mime):
     raw = base64.b64decode(audio_b64, validate=True)
     if not raw or len(raw) > 20 * 1024 * 1024:
         raise ValueError("Аудиозапись пустая или превышает 20 МБ.")
+    key = str(config.get("speech_api_key", "")).strip()
+    if not key:
+        if "wav" not in str(mime).lower():
+            raise ValueError("Для локального распознавания нужен WAV. Включи cloud STT или используй актуальный интерфейс Jarvis.")
+        model_path = Path(os.environ.get(
+            "JARVIS_VOSK_MODEL",
+            Path(__file__).resolve().parent.parent / "models" / "vosk-model-small-ru-0.22"))
+        if not model_path.is_dir():
+            raise RuntimeError(
+                "Локальная модель Vosk не найдена. Установи Vosk и помести русскую модель "
+                "в models/vosk-model-small-ru-0.22 либо задай JARVIS_VOSK_MODEL.")
+        try:
+            import speech_recognition as sr
+            import vosk
+            recognizer = sr.Recognizer()
+            with sr.AudioFile(io.BytesIO(raw)) as source:
+                audio_data = recognizer.record(source)
+            model = vosk.Model(str(model_path))
+            result = recognizer.recognize_vosk(audio_data, model=model)
+            return str(json.loads(result).get("text", "")).strip()
+        except Exception as exc:
+            raise RuntimeError(f"Локальное распознавание Vosk не удалось: {exc}") from exc
     boundary = "----JarvisVoice" + uuid.uuid4().hex
     ext = "webm" if "webm" in mime else "ogg" if "ogg" in mime else "wav"
     fields = [
