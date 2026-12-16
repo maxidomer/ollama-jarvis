@@ -183,14 +183,29 @@ def transcribe_audio(config, audio_b64, mime):
 def synthesize_speech(config, text):
     if not text or len(text) > 5000:
         raise ValueError("Текст для озвучки пустой или слишком длинный (лимит 5000 символов).")
+    key = str(config.get("google_tts_api_key", "")).strip()
+    if not key:
+        raise ValueError("Добавь Google Cloud TTS API key в настройках голоса.")
+    voice = str(config.get("speech_voice", "ru-RU-Chirp3-HD-Charon"))
+    parts = voice.split("-")
+    language = "-".join(parts[:2]) if len(parts) >= 3 else "ru-RU"
     payload = json.dumps({
-        "model": config.get("speech_tts_model", "gpt-4o-mini-tts"),
-        "voice": config.get("speech_voice", "marin"),
-        "input": text,
-        "response_format": "mp3",
+        "input": {"text": text},
+        "voice": {"languageCode": language, "name": voice},
+        "audioConfig": {"audioEncoding": "MP3", "speakingRate": 1.0},
     }, ensure_ascii=False).encode("utf-8")
-    audio, content_type = _speech_request(config, "/audio/speech", payload)
-    return base64.b64encode(audio).decode("ascii"), content_type or "audio/mpeg"
+    request = urllib.request.Request(
+        "https://texttospeech.googleapis.com/v1/text:synthesize?key=" + key,
+        data=payload, headers={"Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(request, timeout=min(int(config.get("request_timeout", 120)), 90)) as response:
+            result = json.loads(response.read().decode("utf-8"))
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode("utf-8", errors="replace")[:1000]
+        raise RuntimeError(f"Google Cloud TTS HTTP {exc.code}: {detail}") from exc
+    except (urllib.error.URLError, TimeoutError) as exc:
+        raise RuntimeError(f"Google Cloud TTS недоступен: {exc}") from exc
+    return str(result.get("audioContent", "")), "audio/mpeg"
 
 
 class Handler(BaseHTTPRequestHandler):
