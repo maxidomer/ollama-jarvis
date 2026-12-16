@@ -10,6 +10,7 @@ MAX_WRITE_BYTES = 500_000
 MAX_SEARCH_RESULTS = 100
 
 TOOLS = [
+    {"type": "function", "function": {"name": "ask_user", "description": "Ask the user a clarification question and wait for their answer before continuing. Use when an important choice or missing requirement cannot be safely inferred.", "parameters": {"type": "object", "properties": {"question": {"type": "string"}, "options": {"type": "array", "items": {"type": "string"}}}, "required": ["question"]}}},
     {"type": "function", "function": {"name": "list_files", "description": "List files and folders inside the current workspace. Use a relative path; '.' means workspace root.", "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}}},
     {"type": "function", "function": {"name": "read_file", "description": "Read a UTF-8 text file inside the workspace.", "parameters": {"type": "object", "properties": {"path": {"type": "string"}}, "required": ["path"]}}},
     {"type": "function", "function": {"name": "write_file", "description": "Create or replace a UTF-8 text file inside the workspace. Replacing an existing file asks the user first.", "parameters": {"type": "object", "properties": {"path": {"type": "string"}, "content": {"type": "string"}}, "required": ["path", "content"]}}},
@@ -53,8 +54,19 @@ def _approved(approve, title: str, details: str) -> bool:
     return bool(approve(title, details))
 
 
-def execute_tool(name: str, arguments: dict, workspace: str | Path, approve=None) -> str:
+def execute_tool(name: str, arguments: dict, workspace: str | Path, approve=None, ask=None) -> str:
     try:
+        if name == "ask_user":
+            if ask is None:
+                return "Вопрос пользователю недоступен."
+            question = str(arguments.get("question", "")).strip()[:2000]
+            options = arguments.get("options", [])
+            if not isinstance(options, list):
+                options = []
+            options = [str(x)[:120] for x in options[:6]]
+            if not question:
+                return "Вопрос пустой."
+            return str(ask(question, options))
         if name == "list_files":
             folder = _safe_path(workspace, arguments["path"])
             if not folder.is_dir():
