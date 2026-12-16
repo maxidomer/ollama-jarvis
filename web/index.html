@@ -188,8 +188,35 @@ function fillSettings(){const c=config;loadTheme();$('#provider').value=c.provid
 $('#saveTheme').onclick=saveTheme;$('#resetTheme').onclick=()=>{currentTheme={...THEME_DEFAULTS};orbDensity=520;orbSpeed=34;applyTheme();$('#themePreset').value='violet';localStorage.setItem('jarvis.visual.theme',JSON.stringify({colors:currentTheme,density:orbDensity,speed:orbSpeed}));toast('Палитра сброшена')};$('#themePreset').onchange=e=>{const p=THEME_PRESETS[e.target.value];if(p){currentTheme={...p};applyTheme();toast('Тема применена · нажми «Сохранить оформление»')}};$$('.theme-swatch input').forEach(input=>input.addEventListener('input',()=>{currentTheme[input.id.slice(2)]=input.value;applyTheme(currentTheme);$('#themePreset').value='custom'}));$('#orbDensity').oninput=e=>{orbDensity=Number(e.target.value);$('#orbDensityValue').textContent=orbDensity;buildOrbPoints()};$('#orbSpeed').oninput=e=>orbSpeed=Number(e.target.value);
 $('#saveSettings').onclick=async()=>{const body={provider:$('#provider').value,model:$('#model').value,base_url:$('#baseUrl').value,api_key:$('#apiKey').value,workspace:$('#workspace').value,max_steps:Number($('#maxSteps').value),request_timeout:Number($('#timeout').value),speech_base_url:$('#speechUrl').value,speech_api_key:$('#speechKey').value,speech_stt_model:$('#sttModel').value,google_tts_api_key:$('#googleTtsKey').value,speech_voice:$('#voice').value};try{await api('/api/settings',body);toast('Настройки сохранены');$('#apiKey').value='';$('#speechKey').value='';$('#googleTtsKey').value='';await poll()}catch(e){toast(e.message)}};
 async function speakText(text){try{const d=await api('/api/speak',{text});const audio=new Audio('data:'+d.mime+';base64,'+d.audio);await audio.play()}catch(e){if('speechSynthesis'in window){const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';speechSynthesis.speak(u)}else toast('Озвучка недоступна: '+e.message)}}
-function maybeSpeak(text){if(!config.has_google_tts_key){if('speechSynthesis'in window){const u=new SpeechSynthesisUtterance(text.slice(0,3000));u.lang='ru-RU';speechSynthesis.speak(u)}return}speakText(text.slice(0,5000))}
-async function startRecording(){if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Запись звука недоступна в этой среде');return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});recorder=new MediaRecorder(stream);chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());$('#micBtn').classList.remove('recording');recording=false;try{const blob=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});const b64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(blob)});const d=await api('/api/transcribe',{audio:b64,mime:blob.type});$('#prompt').value=($('#prompt').value+' '+d.text).trim();$('#prompt').focus();toast('Речь распознана')}catch(e){toast(e.message)}};recorder.start();recording=true;$('#micBtn').classList.add('recording');toast('Запись началась · нажми ещё раз для завершения')}catch(e){toast('Нет доступа к микрофону: '+e.message)}}
+function maybeSpeak(text){speakText(text.slice(0,5000))}
+async function blobToWav16k(blob){
+ const AudioCtx=window.AudioContext||window.webkitAudioContext;
+ if(!AudioCtx)throw new Error('AudioContext недоступен для локального распознавания');
+ const ctx=new AudioCtx();
+ try{
+  const decoded=await ctx.decodeAudioData(await blob.arrayBuffer());
+  const rate=16000,length=Math.max(1,Math.floor(decoded.duration*rate)),channels=decoded.numberOfChannels;
+  const mono=new Float32Array(length);
+  for(let i=0;i<length;i++){
+   const pos=i*decoded.sampleRate/rate,left=Math.floor(pos),frac=pos-left;
+   let sample=0;
+   for(let ch=0;ch<channels;ch++){
+    const data=decoded.getChannelData(ch),a=data[Math.min(left,data.length-1)],b=data[Math.min(left+1,data.length-1)];
+    sample+=(a+(b-a)*frac)/channels;
+   }
+   mono[i]=Math.max(-1,Math.min(1,sample));
+  }
+  const buffer=new ArrayBuffer(44+length*2),view=new DataView(buffer);
+  const write=(offset,str)=>{for(let i=0;i<str.length;i++)view.setUint8(offset+i,str.charCodeAt(i))};
+  write(0,'RIFF');view.setUint32(4,36+length*2,true);write(8,'WAVE');write(12,'fmt ');
+  view.setUint32(16,16,true);view.setUint16(20,1,true);view.setUint16(22,1,true);
+  view.setUint32(24,rate,true);view.setUint32(28,rate*2,true);view.setUint16(32,2,true);view.setUint16(34,16,true);
+  write(36,'data');view.setUint32(40,length*2,true);
+  for(let i=0;i<length;i++)view.setInt16(44+i*2,mono[i]<0?mono[i]*32768:mono[i]*32767,true);
+  return new Blob([buffer],{type:'audio/wav'});
+ }finally{await ctx.close()}
+}
+async function startRecording(){if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){toast('Запись звука недоступна в этой среде');return}try{const stream=await navigator.mediaDevices.getUserMedia({audio:true});recorder=new MediaRecorder(stream);chunks=[];recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};recorder.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());$('#micBtn').classList.remove('recording');recording=false;try{const recorded=new Blob(chunks,{type:recorder.mimeType||'audio/webm'});const blob=await blobToWav16k(recorded);const b64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result.split(',')[1]);reader.onerror=reject;reader.readAsDataURL(blob)});const d=await api('/api/transcribe',{audio:b64,mime:blob.type});$('#prompt').value=($('#prompt').value+' '+d.text).trim();$('#prompt').focus();toast('Речь распознана')}catch(e){toast(e.message)}};recorder.start();recording=true;$('#micBtn').classList.add('recording');toast('Запись началась · нажми ещё раз для завершения')}catch(e){toast('Нет доступа к микрофону: '+e.message)}}
 $('#micBtn').onclick=()=>{if(recording)recorder.stop();else startRecording()};
 $('#hideBtn').onclick=()=>{if(window.pywebview?.api?.hide)window.pywebview.api.hide();else toast('Системный трей доступен в настольном окне Jarvis')};
 document.addEventListener('contextmenu',e=>e.preventDefault());document.addEventListener('dragstart',e=>e.preventDefault());
