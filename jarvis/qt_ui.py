@@ -4,7 +4,7 @@ import os
 import threading
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QThread, Signal, Slot, QTimer
+from PySide6.QtCore import Qt, QThread, Signal, Slot, QTimer, QEvent
 from PySide6.QtGui import QFont
 from PySide6.QtWidgets import (
     QApplication, QComboBox, QDialog, QFileDialog, QFormLayout, QFrame,
@@ -182,7 +182,7 @@ class Window(QMainWindow):
             col=QVBoxLayout(); title=QLabel(name); title.setStyleSheet("font-weight:700;font-size:14px;"); col.addWidget(title); col.addWidget(self.label(desc)); row.addLayout(col,1); l.addWidget(c)
         l.addStretch(); return p
     def eventFilter(self,obj,event):
-        if obj is self.input and event.type()==event.Type.KeyPress and event.key() in (Qt.Key.Key_Return,Qt.Key.Key_Enter) and event.modifiers() & Qt.KeyboardModifier.ControlModifier:
+        if obj is self.input and event.type()==QEvent.Type.KeyPress and event.key() in (Qt.Key.Key_Return,Qt.Key.Key_Enter) and event.modifiers() & Qt.KeyboardModifier.ControlModifier:
             self.send(); return True
         return super().eventFilter(obj,event)
     def switch(self,index):
@@ -223,7 +223,7 @@ class Window(QMainWindow):
             QMessageBox.information(self,"Модель","Сначала выбери модель в настройках."); self.settings(); return
         self.input.clear(); self.message("ВЫ",prompt,True); self.send_btn.setEnabled(False); self.progress.show(); self.status.setText("Агент выполняет задачу…")
         self.worker=Worker(self.config,prompt,self.history)
-        self.worker.status.connect(self.status.setText); self.worker.answer.connect(self.done); self.worker.error.connect(self.failed); self.worker.approval.connect(self.approve); self.worker.start()
+        self.worker.status.connect(self.status.setText); self.worker.answer.connect(self.done); self.worker.error.connect(self.failed); self.worker.approval.connect(self.approve); self.worker.finished.connect(self.thread_stopped); self.worker.start()
     @Slot(str,object)
     def done(self,text,history):
         self.history=history; self.message("JARVIS",text); self.finish()
@@ -231,7 +231,11 @@ class Window(QMainWindow):
     def failed(self,error):
         self.message("ОШИБКА",error); self.finish()
     def finish(self):
-        self.send_btn.setEnabled(True); self.progress.hide(); self.status.setText("Готов к работе"); self.worker=None
+        self.progress.hide(); self.status.setText("Готов к работе")
+    @Slot()
+    def thread_stopped(self):
+        self.send_btn.setEnabled(True)
+        self.worker=None
     @Slot(str,str,object)
     def approve(self,title,details,payload):
         event,result=payload
