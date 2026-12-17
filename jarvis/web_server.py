@@ -13,6 +13,8 @@ import urllib.request
 from collections import deque
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import sys
+
 
 # Load vendored voice libraries from the repository's libs directory.
 _LIBS_DIR = Path(__file__).resolve().parent.parent / "libs"
