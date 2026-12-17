@@ -10,8 +10,10 @@ A local-first Windows AI agent with a custom HTML interface hosted inside a nati
 - Stop button for the active agent task. Cancellation is cooperative: it stops between model/tool steps; an already-running network request or shell process may finish before the stop takes effect.
 - Minimize to the Windows system tray when the window is closed; tray menu can reopen or exit Jarvis.
 - Ollama native API and OpenAI-compatible chat endpoints.
-- Workspace-scoped file listing, reading, writing, searching, deletion, and directory creation.
-- PowerShell execution in the selected workspace with per-command approval.
+- Workspace-scoped file and directory tools: listing with sizes, directory trees, filename/content search, ranged text reads, file metadata, largest/recent files, workspace size statistics, SHA-256 checksums, and duplicate detection.
+- File operations: create, append, copy, move/rename, and delete files; create directories; create and safely extract ZIP archives. Destructive or overwriting operations require approval.
+- Read-only system tools for basic OS/CPU/disk information and a limited running-process list.
+- PowerShell execution in the selected workspace with per-command approval; routine file tasks use dedicated tools instead.
 - Voice input: record from the microphone and transcribe through OpenAI Speech-to-Text (gpt-transcribe).
 - Voice output: Google Cloud Text-to-Speech with Russian Chirp 3 HD voices when configured; vendored pyttsx3 + Windows SAPI5 provides local offline voice output without a cloud key.
 - Model URL, API key, model, workspace, step limit, timeout, and voice settings.
@@ -43,7 +45,7 @@ In Settings, configure the chat provider and model. Voice keys are separate: Ope
 
 ## Safety model
 
-Jarvis does not execute arbitrary Python from model output. File operations are confined to the selected workspace. Overwriting/deleting files and running PowerShell commands require approval. Some destructive command patterns are blocked. Review commands before approving them.
+Jarvis does not execute arbitrary Python from model output. File operations are confined to the selected workspace. Overwriting, appending to existing files, moving, deleting, and archive extraction require approval. ZIP extraction rejects traversal paths, symlinks, and archives over the configured size/count limits. Workspace scans are capped to avoid unbounded traversal. PowerShell commands require per-command approval and some destructive command patterns are blocked. Review commands before approving them.
 
 PowerShell is not a full operating-system sandbox. Do not approve commands you do not understand, and do not point the workspace at Windows or other system directories.
 
