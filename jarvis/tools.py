@@ -456,6 +456,8 @@ def execute_tool(name: str, arguments: dict, workspace: str | Path, approve=None
             count = 0
             with zipfile.ZipFile(destination, "w", compression=zipfile.ZIP_DEFLATED) as archive:
                 for path in _walk_files(source):
+                    if path.resolve() == destination.resolve():
+                        continue
                     archive.write(path, path.relative_to(source).as_posix())
                     count += 1
             return f"Создан архив {destination.relative_to(root)}; файлов: {count}; размер: {_human_size(destination.stat().st_size)}"
@@ -473,8 +475,9 @@ def execute_tool(name: str, arguments: dict, workspace: str | Path, approve=None
                 if total > MAX_EXTRACT_BYTES:
                     return "Распакованный архив превышает лимит 250 МБ."
                 for member in members:
-                    posix = PurePosixPath(member.filename)
-                    if posix.is_absolute() or ".." in posix.parts or (posix.parts and ":" in posix.parts[0]):
+                    safe_name = member.filename.replace("\\\\", "/")
+                    posix = PurePosixPath(safe_name)
+                    if safe_name.startswith("/") or posix.is_absolute() or ".." in posix.parts or (posix.parts and ":" in posix.parts[0]):
                         return "Архив содержит небезопасный путь; распаковка заблокирована."
                     mode = (member.external_attr >> 16) & 0xFFFF
                     if mode and (mode & 0o170000) == 0o120000:
@@ -484,7 +487,7 @@ def execute_tool(name: str, arguments: dict, workspace: str | Path, approve=None
                     return "Распаковка отменена пользователем."
                 destination.mkdir(parents=True, exist_ok=True)
                 for member in members:
-                    target = (destination / Path(*PurePosixPath(member.filename).parts)).resolve()
+                    target = (destination / Path(*PurePosixPath(member.filename.replace("\\\\", "/")).parts)).resolve()
                     try:
                         target.relative_to(destination.resolve())
                     except ValueError:
