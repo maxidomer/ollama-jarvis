@@ -475,7 +475,7 @@ def execute_tool(name: str, arguments: dict, workspace: str | Path, approve=None
                 if total > MAX_EXTRACT_BYTES:
                     return "Распакованный архив превышает лимит 250 МБ."
                 for member in members:
-                    safe_name = member.filename.replace("\\\\", "/")
+                    safe_name = member.filename.replace("\\", "/")
                     posix = PurePosixPath(safe_name)
                     if safe_name.startswith("/") or posix.is_absolute() or ".." in posix.parts or (posix.parts and ":" in posix.parts[0]):
                         return "Архив содержит небезопасный путь; распаковка заблокирована."
@@ -487,7 +487,7 @@ def execute_tool(name: str, arguments: dict, workspace: str | Path, approve=None
                     return "Распаковка отменена пользователем."
                 destination.mkdir(parents=True, exist_ok=True)
                 for member in members:
-                    target = (destination / Path(*PurePosixPath(member.filename.replace("\\\\", "/")).parts)).resolve()
+                    target = (destination / Path(*PurePosixPath(member.filename.replace("\\", "/")).parts)).resolve()
                     try:
                         target.relative_to(destination.resolve())
                     except ValueError:
