@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Malahitt Jarvis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;650;700;750;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 
 :root{color-scheme:dark;--bg:#090b10;--panel:#10141b;--panel2:#141a22;--line:#252c36;--muted:#7d8997;--text:#e9edf0;--accent:#c6f36a;--accent2:#93c84a;--red:#ff7474;--blue:#8da9ff}
@@ -38,16 +41,128 @@ body{background:radial-gradient(ellipse at 75% 4%,color-mix(in srgb,var(--accent
 .field input[type=color]{height:44px;padding:5px;width:100%;cursor:pointer}.theme-section{margin-top:28px;padding-top:22px;border-top:1px solid var(--line);max-width:1000px}.theme-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}.theme-head h2{font-size:16px;margin:0}.theme-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px}.theme-swatch{display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line);background:var(--panel2);border-radius:13px;min-width:0}.theme-swatch label{font-size:10px;color:var(--muted);flex:1}.theme-swatch input{width:44px;height:34px;border:0;background:none;padding:0;cursor:pointer}.theme-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}.theme-note{font-size:10px;color:var(--muted);line-height:1.6;margin-top:12px}
 @media(max-width:850px){.theme-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.theme-grid{grid-template-columns:1fr}.theme-head{align-items:flex-start;flex-direction:column}}
 
+
+
+/* Codex-inspired graphite UI refresh */
+:root{
+ color-scheme:dark;
+ --bg:#0b0c0e;--sidebar:#101114;--panel:#15171a;--panel2:#1b1e22;
+ --line:#2b2f35;--muted:#9298a1;--text:#e7e9ec;--accent:#c5cad1;--accent2:#f1f3f5;
+ --user-bubble:#202329;--assistant-bubble:#17191d;
+ --font-scale:1;--rail-width:68px;--inspector-width:300px;
+ --font-ui:Inter;--font-mono:'JetBrains Mono';
+}
+html,body{background:var(--bg)}
+body{font-family:var(--font-ui),'Segoe UI Variable','Segoe UI',sans-serif;font-size:calc(13px * var(--font-scale));background:radial-gradient(ellipse at 75% 0%,#8795a30c,transparent 36%),var(--bg);color:var(--text)}
+button,input,textarea,select{font-family:var(--font-ui),'Segoe UI',sans-serif}
+.shell{grid-template-columns:var(--rail-width) minmax(0,1fr);gap:10px;padding:10px}
+.rail{background:var(--sidebar);border:1px solid var(--line);border-radius:17px;padding:14px 8px;gap:9px;backdrop-filter:none}
+.mark{background:#d4d8de;color:#111316;box-shadow:none;border-radius:12px}
+.nav{width:44px;height:44px;border-radius:11px;color:#8e949d;font-size:14px}
+.nav:hover,.nav.active{color:#f2f4f6;background:#25282e;border-color:#393e46}
+.main{grid-template-rows:58px minmax(0,1fr);gap:10px}
+.topbar,.conversation,.page,.panel,.composer{background:var(--panel);border:1px solid var(--line);border-radius:15px;backdrop-filter:none}
+.topbar{padding:0 18px}
+.brandname{font-size:12px;letter-spacing:1.8px}
+.live,.eyebrow,.panel-title,.model-pill,.status-pill,.composer-hint,.breadcrumb,.field label,.workspace-path,.msg small,.eventline{font-family:var(--font-mono),Consolas,monospace}
+.live{color:#c4c9d0}
+.model-pill,.status-pill{background:#1b1e22;color:#b5bac2;border-color:#30343b}
+.status-dot{background:#c5cad1;box-shadow:none}
+.chat-view{grid-template-columns:minmax(0,1fr) 7px var(--inspector-width);gap:9px}
+.chat-main{gap:10px}
+.conversation{padding:24px clamp(16px,3vw,46px);scrollbar-color:#454b54 transparent}
+.welcome h1{font-size:calc(clamp(28px,4vw,42px) * var(--font-scale));letter-spacing:-1.3px;font-weight:650}
+.welcome p{color:#a1a7b0;font-size:calc(13px * var(--font-scale));line-height:1.75}
+.eyebrow,.panel-title{color:#8d949e;letter-spacing:1.35px}
+.orb-halo{background:radial-gradient(circle,#9ca9b71a,transparent 70%)}
+.suggestions{gap:8px}
+.suggestion{background:#1a1d21;border:1px solid #30343b;color:#b6bbc3;border-radius:10px;font-size:calc(11px * var(--font-scale))}
+.suggestion:hover{background:#23272d;border-color:#505761;color:#f0f2f4;transform:translateY(-1px)}
+.msg{gap:10px}
+.avatar{background:#d2d6dc;color:#111316;border-radius:9px}
+.msg.user .avatar{background:#30343b;color:#e5e8ec}
+.bubble{background:var(--assistant-bubble);border-color:#2d3239;color:#e0e3e7;border-radius:5px 13px 13px 13px;font-size:calc(13px * var(--font-scale));line-height:1.72}
+.msg.user .bubble{background:var(--user-bubble);border-color:#353a42;color:#e8eaed}
+.bubble code,.bubble pre,.approval pre{font-family:var(--font-mono),Consolas,monospace}
+.bubble code{background:#0d0f12;color:#d9dde2}
+.bubble pre{background:#0d0f12;border-color:#30343b}
+.approval{background:#1b1e22;border-color:#555d67}
+.approval pre{color:#c1c6cd}
+.btn,.iconbtn,.smallbtn,.file-row{background:#1c1f23;border-color:#343941;color:#c5cad1;border-radius:10px}
+.btn:hover,.iconbtn:hover,.smallbtn:hover,.file-row:hover{background:#272b31;border-color:#565e68;color:#fff}
+.btn.primary,.send{background:#d4d8de;border-color:#d4d8de;color:#111316}
+.btn.primary:hover,.send:hover{background:#edf0f3;border-color:#edf0f3;filter:none}
+.btn.danger,.stop{background:#2b1d20;border-color:#694248;color:#ffb1b1}
+.composer{padding:12px 13px;background:#17191d;box-shadow:0 12px 32px #0005}
+.composer textarea{font-family:var(--font-ui),'Segoe UI',sans-serif;font-size:calc(13px * var(--font-scale));color:#e7e9ec}
+.composer textarea::placeholder{color:#747b85}
+.iconbtn{display:grid;place-items:center}
+.send{display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.inspector{gap:10px;overflow:auto;min-width:0}
+.panel{padding:15px;border-radius:13px}
+.statrow{border-color:#2b3036;color:#969da7}
+.statrow b{color:#e1e4e8;font-family:var(--font-mono),Consolas,monospace}
+.activity-icon{background:#25292e;color:#cbd0d7}
+.activity-item{color:#a0a6af}
+.activity-item time{color:#747b84;font-family:var(--font-mono),Consolas,monospace}
+.workspace-path{color:#c1c6cd}
+.smallbtn{width:100%}
+.page{padding:22px;overflow:auto}
+.page h1{font-size:calc(23px * var(--font-scale));font-weight:650;letter-spacing:-.6px}
+.file-row{background:#191c20;border-radius:10px}
+.file-row span:nth-child(2){font-size:calc(12px * var(--font-scale))}
+.file-ico{color:#c5cad1;display:grid;place-items:center}
+.settings-grid{gap:13px}
+.field label{color:#9ba2ab;font-size:10px}
+.field input,.field select{background:#101215;border:1px solid #343941;border-radius:9px;color:#e7e9ec;font-size:calc(12px * var(--font-scale))}
+.field input:focus,.field select:focus{border-color:#8f98a3}
+.field input[type=range]{accent-color:#c5cad1;padding:0}
+.theme-section,.layout-section{border-color:#30343b}
+.theme-swatch{background:#1a1d21;border-color:#30343b}
+.theme-swatch label{color:#a1a7b0}
+.theme-note,.notice{color:#8e959e}
+.theme-actions{gap:8px}
+.toast{background:#e2e5e9;color:#141619;border-radius:10px}
+.ui-icon{display:inline-block;width:17px;height:17px;flex:0 0 auto;background:currentColor;-webkit-mask:var(--icon-url) center/contain no-repeat;mask:var(--icon-url) center/contain no-repeat;vertical-align:middle}
+.nav .ui-icon{width:19px;height:19px}
+#micBtn .ui-icon{width:17px;height:17px}
+#sendBtn .ui-icon{width:15px;height:15px}
+[data-icon="messages-square"]{--icon-url:url('/icons/messages-square.svg')}
+[data-icon="folder"]{--icon-url:url('/icons/folder.svg')}
+[data-icon="settings-2"]{--icon-url:url('/icons/settings-2.svg')}
+[data-icon="panel-right"]{--icon-url:url('/icons/panel-right.svg')}
+[data-icon="mic"]{--icon-url:url('/icons/mic.svg')}
+[data-icon="send"]{--icon-url:url('/icons/send.svg')}
+[data-icon="refresh-cw"]{--icon-url:url('/icons/refresh-cw.svg')}
+[data-icon="activity"]{--icon-url:url('/icons/activity.svg')}
+[data-icon="circle-check"]{--icon-url:url('/icons/circle-check.svg')}
+[data-icon="folder-open"]{--icon-url:url('/icons/folder-open.svg')}
+[data-icon="terminal"]{--icon-url:url('/icons/terminal.svg')}
+[data-icon="cpu"]{--icon-url:url('/icons/cpu.svg')}
+[data-icon="plus"]{--icon-url:url('/icons/plus.svg')}
+[data-icon="file-text"]{--icon-url:url('/icons/file-text.svg')}
+[data-icon="search"]{--icon-url:url('/icons/search.svg')}
+.splitter{width:7px;min-width:7px;cursor:col-resize;border-radius:8px;position:relative;touch-action:none;outline:none}
+.splitter:before{content:"";position:absolute;inset:0 2px;background:#30343b;border-radius:8px;transition:background .15s}
+.splitter:hover:before,.splitter:focus-visible:before{background:#8c949f}
+body.resizing{cursor:col-resize;user-select:none}
+body.resizing *{cursor:col-resize!important;user-select:none!important}
+.layout-section{margin-top:24px;padding-top:20px;border-top:1px solid var(--line)}
+.layout-grid{margin-top:12px}
+@media(max-width:1050px){.chat-view{grid-template-columns:minmax(0,1fr)}.splitter{display:none}.inspector{display:none}}
+@media(max-width:650px){.shell{grid-template-columns:54px minmax(0,1fr);padding:7px;gap:7px}.main{grid-template-rows:54px minmax(0,1fr);gap:7px}.rail{padding:10px 4px}.nav{width:40px;height:40px}.topbar{padding:0 11px}.conversation{padding:14px 10px}.page{padding:15px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+
 </style>
 </head>
 <body oncontextmenu="return false">
 <div class="shell">
  <aside class="rail">
   <div class="mark">M</div>
-  <button class="nav active" data-view="chat" title="Ассистент">◉</button>
-  <button class="nav" data-view="files" title="Файлы">▤</button>
-  <button class="nav" data-view="settings" title="Настройки">⌘</button>
-  <div class="rail-bottom"><button class="nav" id="hideBtn" title="Свернуть в трей">⌄</button></div>
+  <button class="nav active" data-view="chat" title="Ассистент"><span class="ui-icon" data-icon="messages-square" aria-hidden="true"></span></button>
+  <button class="nav" data-view="files" title="Файлы"><span class="ui-icon" data-icon="folder" aria-hidden="true"></span></button>
+  <button class="nav" data-view="settings" title="Настройки"><span class="ui-icon" data-icon="settings-2" aria-hidden="true"></span></button>
+  <div class="rail-bottom"><button class="nav" id="hideBtn" title="Свернуть в трей"><span class="ui-icon" data-icon="panel-right" aria-hidden="true"></span></button></div>
  </aside>
  <main class="main">
   <header class="topbar">
@@ -74,12 +189,13 @@ body{background:radial-gradient(ellipse at 75% 4%,color-mix(in srgb,var(--accent
      <textarea id="prompt" rows="2" placeholder="Опиши задачу. Jarvis разберётся с файлами и инструментами…"></textarea>
      <div class="composer-foot">
       <span class="composer-hint">ENTER — отправить · SHIFT + ENTER — новая строка</span>
-      <button class="iconbtn" id="micBtn" title="Записать голосовое сообщение">⌁</button>
+      <button class="iconbtn" id="micBtn" title="Записать голосовое сообщение"><span class="ui-icon" data-icon="mic" aria-hidden="true"></span></button>
       <button class="stop" id="stopBtn">Остановить</button>
-      <button class="send" id="sendBtn">Выполнить ↗</button>
+      <button class="send" id="sendBtn"><span class="ui-icon" data-icon="send" aria-hidden="true"></span><span>Выполнить</span></button>
     </div>
     </div>
    </div>
+   <div class="splitter" id="inspectorSplitter" role="separator" aria-orientation="vertical" aria-label="Изменить ширину панели" tabindex="0"></div>
    <aside class="inspector">
     <div class="panel">
      <div class="panel-title">Состояние агента</div>
@@ -93,7 +209,7 @@ body{background:radial-gradient(ellipse at 75% 4%,color-mix(in srgb,var(--accent
    </aside>
   </section>
   <section class="view page" id="view-files">
-   <div class="page-head"><div><span class="eyebrow">WORKSPACE</span><h1>Файлы проекта</h1></div><button class="btn" id="refreshFiles">Обновить ↻</button></div>
+   <div class="page-head"><div><span class="eyebrow">WORKSPACE</span><h1>Файлы проекта</h1></div><button class="btn" id="refreshFiles"><span class="ui-icon" data-icon="refresh-cw" aria-hidden="true"></span> Обновить</button></div>
    <div class="breadcrumb" id="breadcrumb">/</div><div class="file-list" id="fileList"></div>
   </section>
   <section class="view page" id="view-settings">
@@ -116,7 +232,7 @@ body{background:radial-gradient(ellipse at 75% 4%,color-mix(in srgb,var(--accent
 
    <div class="theme-section">
     <div class="theme-head"><div><span class="eyebrow">VISUAL IDENTITY</span><h2>Внешний вид и палитра</h2></div>
-     <select id="themePreset" aria-label="Готовая тема" style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text)"><option value="violet">Malahitt Violet</option><option value="midnight">Midnight Blue</option><option value="emerald">Deep Emerald</option><option value="amber">Warm Amber</option><option value="mono">Graphite Mono</option><option value="custom">Своя палитра</option></select>
+     <select id="themePreset" aria-label="Готовая тема" style="background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px;color:var(--text)"><option value="codex">Codex Graphite</option><option value="violet">Malahitt Violet</option><option value="midnight">Midnight Blue</option><option value="emerald">Deep Emerald</option><option value="amber">Warm Amber</option><option value="mono">Graphite Mono</option><option value="custom">Своя палитра</option></select>
     </div>
     <div class="theme-grid">
      <div class="theme-swatch"><label for="c-bg">Фон приложения</label><input id="c-bg" type="color" value="#0b0914"></div>
@@ -134,6 +250,17 @@ body{background:radial-gradient(ellipse at 75% 4%,color-mix(in srgb,var(--accent
      <div class="theme-swatch"><label for="c-orb-error">Jarvis · ошибка</label><input id="c-orb-error" type="color" value="#ff7777"></div>
      <div class="theme-swatch"><label for="c-user-bubble">Сообщение пользователя</label><input id="c-user-bubble" type="color" value="#28203b"></div>
      <div class="theme-swatch"><label for="c-assistant-bubble">Сообщение Jarvis</label><input id="c-assistant-bubble" type="color" value="#191426"></div>
+    </div>
+    <div class="layout-section">
+     <div class="theme-head"><div><span class="eyebrow">LAYOUT & TYPOGRAPHY</span><h2>Размеры и шрифты</h2></div></div>
+     <div class="settings-grid layout-grid">
+      <div class="field"><label for="uiScale">МАСШТАБ ИНТЕРФЕЙСА · <span id="uiScaleValue">100%</span></label><input id="uiScale" type="range" min="85" max="120" step="5" value="100"></div>
+      <div class="field"><label for="railWidth">ШИРИНА НАВИГАЦИИ · <span id="railWidthValue">68 px</span></label><input id="railWidth" type="range" min="56" max="100" step="2" value="68"></div>
+      <div class="field"><label for="inspectorWidth">ШИРИНА БОКОВОЙ ПАНЕЛИ · <span id="inspectorWidthValue">300 px</span></label><input id="inspectorWidth" type="range" min="240" max="460" step="10" value="300"></div>
+      <div class="field"><label for="uiFont">ШРИФТ ИНТЕРФЕЙСА</label><select id="uiFont"><option value="Inter">Inter</option><option value="'Segoe UI Variable'">Segoe UI Variable</option><option value="'Segoe UI'">Segoe UI</option><option value="Arial">Arial</option></select></div>
+      <div class="field"><label for="monoFont">МОНОШИРИННЫЙ ШРИФТ</label><select id="monoFont"><option value="'JetBrains Mono'">JetBrains Mono</option><option value="'Cascadia Code'">Cascadia Code</option><option value="Consolas">Consolas</option></select></div>
+     </div>
+     <p class="theme-note">Боковую панель можно также менять перетаскиванием разделителя между чатом и инспектором. Параметры сохраняются на этом компьютере.</p>
     </div>
     <div class="settings-grid" style="margin-top:16px">
      <div class="field"><label for="orbDensity">ПЛОТНОСТЬ СФЕРЫ · <span id="orbDensityValue">520</span> ТОЧЕК</label><input id="orbDensity" type="range" min="180" max="1100" step="20" value="520"></div>
@@ -153,18 +280,34 @@ const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 let seq=0,busy=false,pending=null,recorder=null,chunks=[],recording=false,config={},steps=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-const THEME_DEFAULTS={bg:'#0b0914',sidebar:'#120f1d',panel:'#151122',panel2:'#1c1730',line:'#39304f',text:'#f0eafa',muted:'#9a91ad',accent:'#a879ff',accent2:'#d0a6ff','orb-color':'#c49aff','orb-glow':'#8d4dff','orb-wait':'#e7bd72','orb-error':'#ff7777','user-bubble':'#28203b','assistant-bubble':'#191426'};
+const THEME_DEFAULTS={bg:'#0b0c0e',sidebar:'#101114',panel:'#15171a',panel2:'#1b1e22',line:'#2b2f35',text:'#e7e9ec',muted:'#9298a1',accent:'#c5cad1',accent2:'#f1f3f5','orb-color':'#dbe3ee','orb-glow':'#8293aa','orb-wait':'#d8b36b','orb-error':'#e47777','user-bubble':'#202329','assistant-bubble':'#17191d'};
 const THEME_PRESETS={
- violet:{...THEME_DEFAULTS},
+ codex:{...THEME_DEFAULTS},
+ violet:{bg:'#100d18',sidebar:'#15111f',panel:'#1b1626',panel2:'#241d33',line:'#3b304d',text:'#f0eafa',muted:'#a49ab5',accent:'#b69aff',accent2:'#ddccff','orb-color':'#cdb7ff','orb-glow':'#8d4dff','user-bubble':'#2b223b','assistant-bubble':'#1c1728'},
  midnight:{bg:'#080e18',sidebar:'#0d1522',panel:'#101c2b',panel2:'#17263a',line:'#2b4057',text:'#e8f2ff',muted:'#8ea2b9',accent:'#66b7ff',accent2:'#a6dcff','orb-color':'#8fd4ff','orb-glow':'#258dff','user-bubble':'#172a40','assistant-bubble':'#111f30'},
  emerald:{bg:'#07120f',sidebar:'#0b1914',panel:'#102019',panel2:'#172b21',line:'#294638',text:'#e8f5ed',muted:'#91aa9a',accent:'#59d69b',accent2:'#a0f0c4','orb-color':'#8dffc2','orb-glow':'#22c982','user-bubble':'#183327','assistant-bubble':'#12251c'},
  amber:{bg:'#15100b',sidebar:'#20170f',panel:'#251b12',panel2:'#302216',line:'#57402a',text:'#fff1df',muted:'#bba58c',accent:'#e9a64b',accent2:'#ffd08a','orb-color':'#ffd18a','orb-glow':'#e58c28','user-bubble':'#392817','assistant-bubble':'#2b1f14'},
  mono:{bg:'#0b0c0e',sidebar:'#111316',panel:'#17191d',panel2:'#202329',line:'#393d44',text:'#f0f1f3',muted:'#9a9da4',accent:'#d2d5dc',accent2:'#ffffff','orb-color':'#e7ebf2','orb-glow':'#929baa','user-bubble':'#25282e','assistant-bubble':'#1b1e23'}
 };
 let currentTheme={...THEME_DEFAULTS},orbDensity=520,orbSpeed=34,orbFrame=0,orbPoints=[];
-function applyTheme(theme=currentTheme){currentTheme={...THEME_DEFAULTS,...theme};const root=document.documentElement;for(const [k,v] of Object.entries(currentTheme))root.style.setProperty('--'+k,v);for(const [k,v] of Object.entries(currentTheme)){const input=$('#c-'+k);if(input)input.value=v}const d=$('#orbDensity');if(d)d.value=orbDensity;const sp=$('#orbSpeed');if(sp)sp.value=orbSpeed;const dv=$('#orbDensityValue');if(dv)dv.textContent=orbDensity;buildOrbPoints()}
-function loadTheme(){try{const saved=JSON.parse(localStorage.getItem('jarvis.visual.theme')||'{}');currentTheme={...THEME_DEFAULTS,...(saved.colors||{})};orbDensity=Math.max(180,Math.min(1100,Number(saved.density)||520));orbSpeed=Math.max(1,Math.min(100,Number(saved.speed)||34))}catch(e){currentTheme={...THEME_DEFAULTS}}applyTheme(currentTheme)}
-function saveTheme(){const colors={};for(const k of Object.keys(THEME_DEFAULTS))colors[k]=$('#c-'+k).value;currentTheme=colors;orbDensity=Number($('#orbDensity').value);orbSpeed=Number($('#orbSpeed').value);localStorage.setItem('jarvis.visual.theme',JSON.stringify({colors,density:orbDensity,speed:orbSpeed}));applyTheme(colors);toast('Оформление сохранено')}
+let layoutSettings={scale:100,rail:68,inspector:300,uiFont:"Inter",monoFont:"'JetBrains Mono'"};
+function applyLayout(){
+ const root=document.documentElement;
+ root.style.setProperty('--font-scale',(layoutSettings.scale/100).toFixed(2));
+ root.style.setProperty('--rail-width',layoutSettings.rail+'px');
+ root.style.setProperty('--inspector-width',layoutSettings.inspector+'px');
+ root.style.setProperty('--font-ui',layoutSettings.uiFont);
+ root.style.setProperty('--font-mono',layoutSettings.monoFont);
+ const values={uiScale:layoutSettings.scale+'%',railWidth:layoutSettings.rail+' px',inspectorWidth:layoutSettings.inspector+' px'};
+ for(const [id,value] of Object.entries(values)){const node=$('#'+id+'Value');if(node)node.textContent=value}
+ for(const [id,value] of Object.entries({uiScale:layoutSettings.scale,railWidth:layoutSettings.rail,inspectorWidth:layoutSettings.inspector,uiFont:layoutSettings.uiFont,monoFont:layoutSettings.monoFont})){const node=$('#'+id);if(node)node.value=value}
+}
+function persistLayout(){
+ try{const saved=JSON.parse(localStorage.getItem('jarvis.visual.theme')||'{}');saved.layout={...layoutSettings};localStorage.setItem('jarvis.visual.theme',JSON.stringify(saved))}catch(e){}
+}
+function applyTheme(theme=currentTheme){currentTheme={...THEME_DEFAULTS,...theme};const root=document.documentElement;for(const [k,v] of Object.entries(currentTheme))root.style.setProperty('--'+k,v);for(const [k,v] of Object.entries(currentTheme)){const input=$('#c-'+k);if(input)input.value=v}const d=$('#orbDensity');if(d)d.value=orbDensity;const sp=$('#orbSpeed');if(sp)sp.value=orbSpeed;const dv=$('#orbDensityValue');if(dv)dv.textContent=orbDensity;applyLayout();buildOrbPoints()}
+function loadTheme(){try{const saved=JSON.parse(localStorage.getItem('jarvis.visual.theme')||'{}');currentTheme={...THEME_DEFAULTS,...(saved.colors||{})};orbDensity=Math.max(180,Math.min(1100,Number(saved.density)||520));orbSpeed=Math.max(1,Math.min(100,Number(saved.speed)||34));layoutSettings={...layoutSettings,...(saved.layout||{})}}catch(e){currentTheme={...THEME_DEFAULTS}}applyTheme(currentTheme)}
+function saveTheme(){const colors={};for(const k of Object.keys(THEME_DEFAULTS))colors[k]=$('#c-'+k).value;currentTheme=colors;orbDensity=Number($('#orbDensity').value);orbSpeed=Number($('#orbSpeed').value);layoutSettings={scale:Number($('#uiScale').value),rail:Number($('#railWidth').value),inspector:Number($('#inspectorWidth').value),uiFont:$('#uiFont').value,monoFont:$('#monoFont').value};localStorage.setItem('jarvis.visual.theme',JSON.stringify({colors,density:orbDensity,speed:orbSpeed,layout:layoutSettings}));applyTheme(colors);toast('Оформление сохранено')}
 function buildOrbPoints(){const count=orbDensity, golden=Math.PI*(3-Math.sqrt(5));orbPoints=[];for(let i=0;i<count;i++){const y=1-(i/(count-1))*2,r=Math.sqrt(1-y*y),a=golden*i;orbPoints.push({x:Math.cos(a)*r,y,z:Math.sin(a)*r,phase:Math.random()*Math.PI*2})}}
 function drawOrb(){const canvas=$('#orbCanvas');if(!canvas)return;const rect=canvas.getBoundingClientRect();if(!rect.width||!rect.height)return;const dpr=Math.min(window.devicePixelRatio||1,2),w=Math.round(rect.width*dpr),h=Math.round(rect.height*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}const ctx=canvas.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,rect.width,rect.height);const cx=rect.width/2,cy=rect.height/2,r=Math.min(rect.width,rect.height)*.405,orb=$('#orb'),state=orb.classList.contains('busy')?'busy':orb.classList.contains('wait')?'wait':orb.classList.contains('error')?'error':'idle';const speed=(orbSpeed/34)*(state==='busy' ? 2.4 : state==='wait' ? .32 : 1),t=orbFrame*.006*speed,ct=Math.cos(t),st=Math.sin(t),cp=Math.cos(t*.63),sp=Math.sin(t*.63),projected=[];for(const p of orbPoints){let x=p.x*ct-p.z*st,z=p.x*st+p.z*ct,y=p.y*cp-z*sp;z=p.y*sp+z*cp;const pulse=1+Math.sin(orbFrame*.018+p.phase)*.008*(state==='busy'?4:1),depth=3.0/(3.0-z*.36);projected.push({x:cx+x*r*depth*pulse,y:cy+y*r*depth*pulse,z,depth})}const rgb=hex=>{const n=parseInt(hex.slice(1),16);return[(n>>16)&255,(n>>8)&255,n&255]},c=rgb(state==='wait'?currentTheme['orb-wait']:state==='error'?currentTheme['orb-error']:currentTheme['orb-color']),glow=rgb(state==='wait'?currentTheme['orb-wait']:state==='error'?currentTheme['orb-error']:currentTheme['orb-glow']);const alpha=state==='busy' ? .95 : .82;ctx.globalCompositeOperation='lighter';const stride=Math.max(1,Math.ceil(projected.length/420));for(let i=0;i<projected.length;i+=stride){const p=projected[i];for(let j=i+stride;j<projected.length;j+=stride){const q=projected[j],dx=p.x-q.x,dy=p.y-q.y,dist=dx*dx+dy*dy;if(dist<=(r*.19)**2&&Math.min(p.z,q.z)>-.45){const a=(1-Math.sqrt(dist)/(r*.19))*.105*Math.min(p.depth,q.depth);ctx.strokeStyle='rgba('+c.join(',')+','+a+')';ctx.lineWidth=.55;ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke()}}}for(const p of projected){const front=(p.z+1)/2,size=(.65+front*1.35)*Math.min(1.4,orbDensity/520),a=(.18+front*.78)*alpha;ctx.fillStyle='rgba('+c.join(',')+','+a+')';ctx.shadowColor='rgba('+glow.join(',')+','+(front*.8)+')';ctx.shadowBlur=front*12;ctx.beginPath();ctx.arc(p.x,p.y,size,0,Math.PI*2);ctx.fill()}ctx.shadowBlur=0;ctx.globalCompositeOperation='source-over';orbFrame++;requestAnimationFrame(drawOrb)}
 
@@ -174,7 +317,7 @@ function switchView(name){$$('.view').forEach(v=>v.classList.toggle('active',v.i
 $$('[data-view]').forEach(b=>b.addEventListener('click',()=>switchView(b.dataset.view)));
 function setStatus(status){const s=(status||'Готов').toLowerCase(),orb=$('#orb');orb.classList.remove('busy','wait','error');let label='На связи',sub='ОЖИДАЕТ ЗАДАЧУ',top='ГОТОВ';if(s.includes('ожида')||s.includes('разреш')||s.includes('жду')){orb.classList.add('wait');label='Нужно решение';sub='ОЖИДАЕТ ПОДТВЕРЖДЕНИЯ';top='ОЖИДАНИЕ'}else if(s.includes('ошиб')){orb.classList.add('error');label='Есть ошибка';sub='ТРЕБУЕТ ВНИМАНИЯ';top='ОШИБКА'}else if(s.includes('готов')||s.includes('останов')){label=s.includes('останов')?'Остановлено':'На связи';sub=s.includes('останов')?'ЗАДАЧА ОСТАНОВЛЕНА':'ОЖИДАЕТ ЗАДАЧУ';top=s.includes('останов')?'ОСТАНОВЛЕНО':'ГОТОВ'}else{orb.classList.add('busy');label='В работе';sub='ВЫПОЛНЯЮ ЗАДАЧУ';top='ВЫПОЛНЕНИЕ'}$('#stateLabel').textContent=label;$('#stateSub').textContent=sub;$('#topStatus').textContent=top;$('#topDot').style.background=s.includes('ошиб')?'#ff7474':s.includes('ожида')?'#e3b968':'var(--accent)';$('#stopBtn').classList.toggle('show',busy);$('#sendBtn').style.display=busy?'none':'block'}
 function addMessage(type,text){$('#welcome').style.display='none';const wrap=document.createElement('div');wrap.className='msg '+(type==='user'?'user':'');const avatar=type==='user'?'Я':'J';wrap.innerHTML=(type==='user'?'<div class="bubble"></div><div class="avatar">'+avatar+'</div>':'<div class="avatar">'+avatar+'</div><div class="bubble"></div>');wrap.querySelector('.bubble').textContent=text;$('#messages').appendChild(wrap);$('#conversation').scrollTop=$('#conversation').scrollHeight;if(type==='assistant'&&config.speech_autoplay!==false)maybeSpeak(text)}
-function activity(text){const item=document.createElement('div');item.className='activity-item';item.innerHTML='<i class="activity-icon">↳</i><div>'+esc(text)+'<time>'+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</time></div>';$('#activity').prepend(item);while($('#activity').children.length>14)$('#activity').lastElementChild.remove()}
+function activity(text){const item=document.createElement('div');item.className='activity-item';item.innerHTML='<i class="activity-icon"><span class="ui-icon" data-icon="activity"></span></i><div>'+esc(text)+'<time>'+new Date().toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit',second:'2-digit'})+'</time></div>';$('#activity').prepend(item);while($('#activity').children.length>14)$('#activity').lastElementChild.remove()}
 function showApproval(e){pending=e.approval_id;const node=document.createElement('div');node.className='approval';node.dataset.approval=pending;node.innerHTML='<h3>Требуется ваше решение</h3><div style="font-size:11px;color:#9eaa9b">'+esc(e.text)+'</div><pre>'+esc(e.details||'')+'</pre><div class="approval-actions"><button class="btn danger" data-answer="no">Отклонить</button><button class="btn primary" data-answer="yes">Разрешить действие</button></div>';$('#messages').appendChild(node);node.querySelectorAll('[data-answer]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/api/approve',{id:pending,approved:b.dataset.answer==='yes'});node.querySelector('.approval-actions').remove();node.insertAdjacentHTML('beforeend','<small>Решение отправлено</small>');pending=null}catch(err){toast(err.message)}});$('#welcome').style.display='none';$('#conversation').scrollTop=$('#conversation').scrollHeight}
 function showQuestion(e){const id=e.question_id;const node=document.createElement('div');node.className='approval';node.dataset.question=id;node.innerHTML='<h3>Jarvis уточняет</h3><div style="font-size:12px;color:#e5eadf;margin:6px 0 12px">'+esc(e.text)+'</div><div class="approval-actions" style="justify-content:flex-start;flex-wrap:wrap">'+(e.options||[]).map(o=>'<button class="btn" data-option="'+esc(o)+'">'+esc(o)+'</button>').join('')+'</div><textarea class="answer-input" placeholder="Напиши свой ответ…" style="width:100%;margin-top:12px;min-height:62px;background:#0d1217;border:1px solid #39433d;border-radius:10px;padding:10px;color:#e7eee2"></textarea><div class="approval-actions"><button class="btn primary" data-submit>Ответить</button></div>';$('#messages').appendChild(node);const submit=async answer=>{if(!answer.trim())return;node.querySelectorAll('button').forEach(b=>b.disabled=true);try{await api('/api/answer',{id,answer});node.querySelector('.approval-actions:last-child').remove();node.insertAdjacentHTML('beforeend','<small>Ответ отправлен</small>')}catch(err){toast(err.message)}};node.querySelectorAll('[data-option]').forEach(b=>b.onclick=()=>submit(b.dataset.option));node.querySelector('[data-submit]').onclick=()=>submit(node.querySelector('.answer-input').value);$('#welcome').style.display='none';$('#conversation').scrollTop=$('#conversation').scrollHeight}
 function processEvent(e){if(e.type==='user')addMessage('user',e.text);else if(e.type==='assistant')addMessage('assistant',e.text);else if(e.type==='approval')showApproval(e);else if(e.type==='question')showQuestion(e);else if(e.type==='status'){setStatus(e.text);if(!e.text.toLowerCase().includes('анализирую'))activity(e.text);if(e.text.toLowerCase().includes('инструмент'))steps++;$('#stepStat').textContent=String(steps)}else if(e.type==='system'||e.type==='error'){activity(e.text);if(e.type==='error')addMessage('assistant','Ошибка: '+e.text)}}
@@ -182,10 +325,21 @@ async function poll(){try{const d=await api('/api/state?since='+seq);busy=d.busy
 async function send(){if(busy)return;const text=$('#prompt').value.trim();if(!text)return;$('#prompt').value='';try{await api('/api/chat',{message:text});steps=0;$('#stepStat').textContent='0';await poll()}catch(e){toast(e.message)}}
 $('#sendBtn').onclick=send;$('#prompt').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send()}});$('#stopBtn').onclick=async()=>{try{await api('/api/stop',{});toast('Останавливаю задачу…')}catch(e){toast(e.message)}};
 $$('.suggestion').forEach(b=>b.onclick=()=>{$('#prompt').value=b.dataset.prompt;$('#prompt').focus()});
-async function loadFiles(path){try{const d=await api('/api/files?path='+encodeURIComponent(path));$('#breadcrumb').textContent=d.root+' / '+(path==='.'?'':path);const list=$('#fileList');list.innerHTML='';if(path!=='.'){const up=path.split('/').slice(0,-1).join('/')||'.';const b=document.createElement('button');b.className='file-row';b.innerHTML='<span class="file-ico">↰</span><span>.. Назад</span>';b.onclick=()=>loadFiles(up);list.appendChild(b)}for(const f of d.items){const b=document.createElement('button');b.className='file-row';b.innerHTML='<span class="file-ico">'+(f.directory?'▰':'▤')+'</span><span>'+esc(f.name)+'</span><small>'+(f.directory?'ПАПКА':(f.size/1024).toFixed(1)+' KB')+'</small>';b.onclick=()=>f.directory?loadFiles(f.path):toast('Файл можно открыть и изменить через задачу Jarvis.');list.appendChild(b)}if(!d.items.length)list.innerHTML='<div class="notice">Папка пуста.</div>'}catch(e){toast(e.message)}}
+async function loadFiles(path){try{const d=await api('/api/files?path='+encodeURIComponent(path));$('#breadcrumb').textContent=d.root+' / '+(path==='.'?'':path);const list=$('#fileList');list.innerHTML='';if(path!=='.'){const up=path.split('/').slice(0,-1).join('/')||'.';const b=document.createElement('button');b.className='file-row';b.innerHTML='<span class="file-ico"><span class="ui-icon" data-icon="folder-open"></span></span><span>.. Назад</span>';b.onclick=()=>loadFiles(up);list.appendChild(b)}for(const f of d.items){const b=document.createElement('button');b.className='file-row';b.innerHTML='<span class="file-ico"><span class="ui-icon" data-icon="'+(f.directory?'folder':'file-text')+'"></span></span><span>'+esc(f.name)+'</span><small>'+(f.directory?'ПАПКА':(f.size/1024).toFixed(1)+' KB')+'</small>';b.onclick=()=>f.directory?loadFiles(f.path):toast('Файл можно открыть и изменить через задачу Jarvis.');list.appendChild(b)}if(!d.items.length)list.innerHTML='<div class="notice">Папка пуста.</div>'}catch(e){toast(e.message)}}
 $('#refreshFiles').onclick=()=>loadFiles('.');$('#refreshModels').onclick=async()=>{try{const d=await api('/api/models');toast('Доступно моделей: '+d.models.length);if(d.models.length)$('#model').value=d.models[0]}catch(e){toast(e.message)}};
 function fillSettings(){const c=config;loadTheme();$('#provider').value=c.provider||'ollama';$('#model').value=c.model||'';$('#baseUrl').value=c.base_url||'http://localhost:11434';$('#workspace').value=c.workspace||'';$('#maxSteps').value=c.max_steps||8;$('#timeout').value=c.request_timeout||120;$('#speechUrl').value=c.speech_base_url||'https://api.openai.com/v1';$('#sttModel').value=c.speech_stt_model||'gpt-transcribe';$('#googleTtsKey').value='';$('#voice').value=c.speech_voice||'ru-RU-Chirp3-HD-Charon';}
-$('#saveTheme').onclick=saveTheme;$('#resetTheme').onclick=()=>{currentTheme={...THEME_DEFAULTS};orbDensity=520;orbSpeed=34;applyTheme();$('#themePreset').value='violet';localStorage.setItem('jarvis.visual.theme',JSON.stringify({colors:currentTheme,density:orbDensity,speed:orbSpeed}));toast('Палитра сброшена')};$('#themePreset').onchange=e=>{const p=THEME_PRESETS[e.target.value];if(p){currentTheme={...p};applyTheme();toast('Тема применена · нажми «Сохранить оформление»')}};$$('.theme-swatch input').forEach(input=>input.addEventListener('input',()=>{currentTheme[input.id.slice(2)]=input.value;applyTheme(currentTheme);$('#themePreset').value='custom'}));$('#orbDensity').oninput=e=>{orbDensity=Number(e.target.value);$('#orbDensityValue').textContent=orbDensity;buildOrbPoints()};$('#orbSpeed').oninput=e=>orbSpeed=Number(e.target.value);
+$('#saveTheme').onclick=saveTheme;$('#resetTheme').onclick=()=>{currentTheme={...THEME_DEFAULTS};orbDensity=520;orbSpeed=34;layoutSettings={scale:100,rail:68,inspector:300,uiFont:'Inter',monoFont:"'JetBrains Mono'"};applyTheme();$('#themePreset').value='codex';localStorage.setItem('jarvis.visual.theme',JSON.stringify({colors:currentTheme,density:orbDensity,speed:orbSpeed,layout:layoutSettings}));toast('Оформление сброшено')};$('#themePreset').onchange=e=>{const p=THEME_PRESETS[e.target.value];if(p){currentTheme={...p};applyTheme();toast('Тема применена · нажми «Сохранить оформление»')}};$$('.theme-swatch input').forEach(input=>input.addEventListener('input',()=>{currentTheme[input.id.slice(2)]=input.value;applyTheme(currentTheme);$('#themePreset').value='custom'}));$('#orbDensity').oninput=e=>{orbDensity=Number(e.target.value);$('#orbDensityValue').textContent=orbDensity;buildOrbPoints()};$('#orbSpeed').oninput=e=>orbSpeed=Number(e.target.value);
+['uiScale','railWidth','inspectorWidth'].forEach(id=>$('#'+id).addEventListener('input',e=>{const key={uiScale:'scale',railWidth:'rail',inspectorWidth:'inspector'}[id];layoutSettings[key]=Number(e.target.value);applyLayout()}));
+['uiFont','monoFont'].forEach(id=>$('#'+id).addEventListener('change',e=>{layoutSettings[id]=e.target.value;applyLayout()}));
+const inspectorSplitter=$('#inspectorSplitter');
+if(inspectorSplitter){
+ let dragStart=null;
+ inspectorSplitter.addEventListener('pointerdown',e=>{if(window.matchMedia('(max-width: 1050px)').matches)return;dragStart={x:e.clientX,width:layoutSettings.inspector};inspectorSplitter.setPointerCapture(e.pointerId);document.body.classList.add('resizing');e.preventDefault()});
+ inspectorSplitter.addEventListener('pointermove',e=>{if(!dragStart)return;layoutSettings.inspector=Math.max(240,Math.min(460,dragStart.width+dragStart.x-e.clientX));applyLayout()});
+ const endDrag=()=>{if(!dragStart)return;dragStart=null;document.body.classList.remove('resizing');persistLayout()};
+ inspectorSplitter.addEventListener('pointerup',endDrag);inspectorSplitter.addEventListener('pointercancel',endDrag);
+ inspectorSplitter.addEventListener('keydown',e=>{if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;e.preventDefault();layoutSettings.inspector=Math.max(240,Math.min(460,layoutSettings.inspector+(e.key==='ArrowLeft'?12:-12)));applyLayout();persistLayout()});
+}
 $('#saveSettings').onclick=async()=>{const body={provider:$('#provider').value,model:$('#model').value,base_url:$('#baseUrl').value,api_key:$('#apiKey').value,workspace:$('#workspace').value,max_steps:Number($('#maxSteps').value),request_timeout:Number($('#timeout').value),speech_base_url:$('#speechUrl').value,speech_api_key:$('#speechKey').value,speech_stt_model:$('#sttModel').value,google_tts_api_key:$('#googleTtsKey').value,speech_voice:$('#voice').value};try{await api('/api/settings',body);toast('Настройки сохранены');$('#apiKey').value='';$('#speechKey').value='';$('#googleTtsKey').value='';await poll()}catch(e){toast(e.message)}};
 async function speakText(text){try{const d=await api('/api/speak',{text});const audio=new Audio('data:'+d.mime+';base64,'+d.audio);await audio.play()}catch(e){if('speechSynthesis'in window){const u=new SpeechSynthesisUtterance(text);u.lang='ru-RU';speechSynthesis.speak(u)}else toast('Озвучка недоступна: '+e.message)}}
 function maybeSpeak(text){speakText(text.slice(0,5000))}
