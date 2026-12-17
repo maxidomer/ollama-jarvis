@@ -418,16 +418,17 @@ def run_app(config):
     from PIL import Image, ImageDraw
 
     class Bridge:
-        window = None
+        _window = None
+
         def hide(self):
-            if self.window:
-                self.window.hide()
+            if self._window:
+                self._window.hide()
 
     bridge = Bridge()
     window = webview.create_window(
         "Malahitt Jarvis", url, width=1380, height=900, min_size=(980, 680),
         background_color="#090b12", text_select=True, confirm_close=False, js_api=bridge)
-    bridge.window = window
+    bridge._window = window
     lifecycle = {"allow_close": False, "exiting": False}
 
     def on_closing():
