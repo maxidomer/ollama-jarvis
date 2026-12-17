@@ -18,7 +18,9 @@ from .config import ensure_workspace, save_config
 from .providers import ModelProvider
 
 STYLE = """
-* { font-family: 'Segoe UI'; color: #eceaf6; }
+* { font-family: 'Segoe UI', Arial, sans-serif; color: #eceaf6; }
+QPushButton#nav, QPushButton#primary { font-family: 'Segoe UI Symbol', 'Segoe UI', sans-serif; }
+QLabel#icon { font-family: 'Segoe UI Symbol', 'Segoe UI', sans-serif; }
 QMainWindow,QDialog { background:#0b0e17; }
 QWidget#root { background:qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #151a2a,stop:.55 #0b0e17,stop:1 #21152c); }
 QFrame#sidebar { background:rgba(13,17,29,235); border:1px solid rgba(255,255,255,18); border-radius:20px; }
