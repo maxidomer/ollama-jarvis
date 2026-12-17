@@ -317,6 +317,24 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         parsed = urlparse(self.path)
+        if parsed.path.startswith("/icons/"):
+            icon_name = parsed.path[len("/icons/"):]
+            if not icon_name.endswith(".svg") or Path(icon_name).name != icon_name:
+                self.send_error(404)
+                return
+            icon_path = Path(__file__).resolve().parent.parent / "web" / "icons" / icon_name
+            try:
+                data = icon_path.read_bytes()
+            except OSError:
+                self.send_error(404, "Icon not found")
+                return
+            self.send_response(200)
+            self.send_header("Content-Type", "image/svg+xml; charset=utf-8")
+            self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "public, max-age=86400")
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if parsed.path in ("/", "/index.html"):
             page = Path(__file__).resolve().parent.parent / "web" / "index.html"
             try:
